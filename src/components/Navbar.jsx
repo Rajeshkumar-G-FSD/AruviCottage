@@ -36,7 +36,8 @@ export default function Navbar() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-cinematic ${
-          solid ? 'bg-forest-950/92 py-3 shadow-lg shadow-black/10 backdrop-blur-xl' : 'bg-transparent py-5 lg:py-7'
+          // always an opaque bar, so the menu stays readable over any photo
+          solid ? 'bg-forest-950 py-3 shadow-lg shadow-black/20' : 'bg-forest-950 py-4 shadow-lg shadow-black/20 lg:py-5'
         }`}
       >
         <nav className="mx-auto flex w-full max-w-[96rem] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12" aria-label="Main">
@@ -62,13 +63,13 @@ export default function Navbar() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             <a href={whatsappUrl(defaultEnquiry())} target="_blank" rel="noopener noreferrer"
-              className="hidden items-center gap-2 rounded-full border border-white/25 py-1.5 pr-4 pl-1.5 text-sm font-medium text-white transition hover:border-white/60 hover:bg-white/10 2xl:flex"
+              className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-white/25 py-1.5 pr-4 pl-1.5 text-sm font-medium text-white transition hover:border-white/60 hover:bg-white/10 min-[1920px]:flex"
               aria-label={`WhatsApp ${contact.phone}`}>
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#25D366] text-white"><WhatsAppIcon className="h-4.5 w-4.5" /></span>
               {contact.phone}
             </a>
             <a href={whatsappUrl(defaultEnquiry())} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${contact.phone}`}
-              className="hidden h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-white transition hover:scale-105 md:flex 2xl:hidden">
+              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white transition hover:scale-105 md:flex min-[1920px]:!hidden">
               <WhatsAppIcon className="h-5 w-5" />
             </a>
             <a href={telUrl()} className="rounded-full p-2 text-white transition hover:bg-white/10 md:hidden" aria-label="Call Aruvi Cottages">

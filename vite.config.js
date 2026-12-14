@@ -34,7 +34,7 @@ function structuredData() {
         checkoutTime: '11:00',
         petsAllowed: false,
         numberOfRooms: 12,
-        amenityFeature: ['Wi-Fi', 'Parking', 'Restaurant', 'Bonfire pit', 'Full power backup', 'Sun deck', 'CCTV'].map((name) => ({
+        amenityFeature: ['Wi-Fi', 'Parking', 'Restaurant', 'Bonfire pit', 'Sun deck', 'CCTV'].map((name) => ({
           '@type': 'LocationFeatureSpecification', name, value: true,
         })),
       };

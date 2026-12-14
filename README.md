@@ -20,7 +20,7 @@ Requires Node 20+.
 |---|---|
 | `/` | Home (01 hero · 02 about · 03 rooms · 04 amenities · 05 experiences · 06 gallery · 07 attractions · 08 booking · 09 contact) |
 | `/about` | About Us |
-| `/rooms` (`?filter=a|b|family|deluxe|valley`) | Our Rooms with block / category filters |
+| `/rooms` (`?filter=deluxe|valley`) | Our Rooms with category filters |
 | `/rooms/a1` … `/rooms/b6` | Room detail: full-screen gallery, info, enquiry form |
 | `/amenities` | Facilities & Amenities |
 | `/experiences` | Experiences |
@@ -33,7 +33,7 @@ Requires Node 20+.
 Almost everything lives in **`src/data/siteConfig.js`**: property details, phone/WhatsApp,
 rooms, hero circles, amenities, experiences, attractions and gallery filters.
 
-Room `price`, `size`, `beds` and `maxGuests` are `null` on purpose — they are hidden until
+Room `size` and `beds` are `null` on purpose — they are hidden until
 you fill them in with confirmed values.
 
 ## Photos
@@ -57,7 +57,7 @@ The booking form and the chat assistant (green button) build this message and op
 ```
 Hello Aruvi Cottages, I would like to enquire about accommodation.
 Name: … Check-in: … Check-out: … Adults: … Children: …
-Preferred Block: … Preferred Room: … Special Requests: …
+Room Type: … Occupancy: … Number of Rooms: … … Special Requests: …
 Please confirm availability and tariff.
 ```
 
@@ -75,8 +75,9 @@ Before going live, replace `https://aruvicottages.com` with the real domain in
 
 ## Prices, food menu and phone countries
 
-- **Room tariffs** are set per category in `roomTypes` in `src/data/siteConfig.js`. Every room of that type shows the same price.
-- **Food menu**: the `foodMenu` object in `siteConfig.js` holds the dishes, prices and timings. Dish photos are in `public/images/original/Menu/<name>.jpg`; run `npm run images` after changing one. They are Wikimedia Commons stock photos, credited in `src/data/menuCredits.js` and on the /menu page. Replace them with your own dish photos when you can.
+- **Rooms, sharing & tariffs**: every room is a Deluxe Room (2 or 3 sharing) or a Valley View Room (2, 3 or 4 sharing). `roomTypes` in `src/data/siteConfig.js` holds each sharing option's maximum occupancy (`adults`, `kids` below 12 years; children 12+ count as adults) and its `price` per night. A `price` of `null` shows "On request": type the amount (e.g. `price: 2500`) to show it everywhere. The booking form and assistant ask for **Room type** (Deluxe / Valley View), then **Occupancy** (2/3 sharing for Deluxe, 2/3/4 for Valley View) and the number of rooms, and block enquiries that exceed the occupancy. There is no preferred block or room. Children above 8 years are charged (`FREE_CHILD_MAX_AGE` in `siteConfig.js`): guests are told this when they pick children's ages, and the WhatsApp message and admin dashboard show how many children are charged.
+- Blocks are never mentioned on the site; the `ABlock` / `BBlock` photo folders are internal names only.
+- **Food menu**: the `foodMenu` object in `siteConfig.js` holds the dishes and timings (food prices are kept for reference but not shown on the site). Dish photos are in `public/images/original/Menu/<name>.jpg`; run `npm run images` after changing one. They are Wikimedia Commons stock photos, credited in `src/data/menuCredits.js` and on the /menu page. Replace them with your own dish photos when you can.
 - **Food orders** go to `foodContact` (+91 93446 30423). Room enquiries go to `contact` (+91 98848 30423).
 - **Phone country list** for the enquiry form and the assistant: `countries` (`digits` = local number length, typed without the country code).
 

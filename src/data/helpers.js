@@ -1,5 +1,5 @@
 import manifest from './imageManifest.json';
-import { contact, countries, foodContact, location, property, rooms, roomTitle } from './siteConfig.js';
+import { ADULT_AGE, FREE_CHILD_MAX_AGE, contact, countries, foodContact, location, property, rooms, roomTitle, roomTypes, stayOptions } from './siteConfig.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -60,10 +60,47 @@ export const telUrl = (phone = contact.phone) => `tel:${phone.replace(/\s/g, '')
 export const foodWhatsappUrl = (message = '') =>
   `https://wa.me/${foodContact.whatsapp}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
 
-/* ── Prices ────────────────────────────────────────────────────────────── */
+/* ── Rooms, sharing & tariffs ──────────────────────────────────────────── */
 export const formatPrice = (n) => (n == null ? '' : `₹${Number(n).toLocaleString('en-IN')}`);
-/** "A1 – Family Room · ₹3,000" (room pickers in the form and assistant). */
-export const roomOption = (r) => `${r.number} – ${roomTitle(r)}${r.price ? ` · ${formatPrice(r.price)}` : ''}`;
+/** Tariff text: the price, or "On request" while it isn't set in siteConfig.js. */
+export const tariff = (price) => (price == null ? 'On request' : formatPrice(price));
+/** "A1 – Deluxe Room" (room pickers in the form and assistant). */
+export const roomOption = (r) => `${r.number} – ${roomTitle(r)}`;
+export const stayByKey = (key) => stayOptions.find((o) => o.key === key) ?? null;
+/** "2 adults + 2 kids" */
+export const occupancyText = (o) => `${o.adults} adult${o.adults === 1 ? '' : 's'} + ${o.kids} kid${o.kids === 1 ? '' : 's'}`;
+/** "Valley View Room – 3 sharing (max 3 adults + 2 kids) · On request" */
+export const stayOptionText = (o) => `${o.label} (max ${occupancyText(o)}) · ${tariff(o.price)}`;
+/** Sharing summary of a room type, e.g. "2 / 3 / 4 sharing". */
+export const sharingSummary = (type) => `${roomTypes[type].sharing.map((o) => o.guests).join(' / ')} sharing`;
+export const CHILD_CHARGE_NOTE = `Children above ${FREE_CHILD_MAX_AGE} years are charged.`;
+/** How many of the given ages are charged (above 8 years). */
+export const chargedChildren = (ages = []) => ages.filter((a) => a !== '' && a != null && Number(a) > FREE_CHILD_MAX_AGE).length;
+/** " – 1 charged (above 8 yrs)" or '' */
+export const chargedSuffix = (ages) => {
+  const n = chargedChildren(ages);
+  return n ? ` – ${n} charged (above ${FREE_CHILD_MAX_AGE} yrs)` : '';
+};
+export const KIDS_NOTE = `Kids are children below ${ADULT_AGE} years; from ${ADULT_AGE} years they count as adults.`;
+
+/**
+ * Checks the guests fit the chosen stay. Children aged 12+ count as adults.
+ * With no stay chosen, the largest room (4 sharing) is used. Returns an error message or null.
+ */
+export function occupancyError({ adults, children, childAges = [], stay, rooms: roomCount = 1 }) {
+  const n = Math.max(1, Number(roomCount) || 1);
+  const ages = childAges.slice(0, Number(children) || 0).map(Number);
+  const kids = ages.filter((a) => a < ADULT_AGE).length;
+  const grown = (Number(adults) || 0) + ages.filter((a) => a >= ADULT_AGE).length;
+  const o = stayByKey(stay) ?? stayOptions.reduce((a, b) => (b.adults > a.adults ? b : a));
+  const maxA = o.adults * n;
+  const maxK = o.kids * n;
+  if (grown <= maxA && kids <= maxK) return null;
+  const need = Math.max(Math.ceil(grown / o.adults), Math.ceil(kids / o.kids));
+  const what = stayByKey(stay) ? o.label : 'one room';
+  const counted = ages.some((a) => a >= ADULT_AGE) ? ` (children ${ADULT_AGE}+ count as adults, so that’s ${grown} adults)` : '';
+  return `${n} × ${what} fits at most ${occupancyText({ adults: maxA, kids: maxK })}${counted}. Please choose ${need} rooms or a bigger sharing option.`;
+}
 
 export const defaultEnquiry = (roomName) =>
   `Hello ${property.fullName}, I would like to enquire about${roomName ? ` ${roomName}` : ' accommodation'}. Please confirm availability and tariff.`;
@@ -71,7 +108,7 @@ export const defaultEnquiry = (roomName) =>
 /** The formatted enquiry message sent to WhatsApp (booking form + assistant). */
 export function enquiryMessage(f) {
   const ages = (f.childAges ?? []).filter((a) => a !== '' && a != null);
-  const kids = Number(f.children) > 0 && ages.length ? `${f.children} (ages: ${ages.map(ageLabel).join(', ')})` : f.children;
+  const kids = Number(f.children) > 0 && ages.length ? `${f.children} (ages: ${ages.map(ageLabel).join(', ')})${chargedSuffix(ages)}` : f.children;
   return [
     `Hello ${property.fullName}, I would like to enquire about accommodation.`,
     '',
@@ -81,8 +118,9 @@ export function enquiryMessage(f) {
     `Check-out: ${f.checkOut}`,
     `Adults: ${f.adults}`,
     `Children: ${kids}`,
-    `Preferred Block: ${f.block || 'Any'}`,
-    `Preferred Room: ${f.room || 'Any'}`,
+    `Room Type: ${roomTypes[stayByKey(f.stay)?.type]?.plural ?? 'Any'}`,
+    `Occupancy: ${stayByKey(f.stay) ? `${stayByKey(f.stay).guests} sharing (max ${occupancyText(stayByKey(f.stay))})` : 'Any'}`,
+    `Number of Rooms: ${f.rooms || 1}`,
     `Meals: ${f.meals?.length ? f.meals.join(', ') : 'None'}`,
     `Special Requests: ${f.requests?.trim() || 'None'}`,
     '',

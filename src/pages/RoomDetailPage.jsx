@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Bath, Building2, ChevronLeft, ChevronRight, CookingPot, Expand, Grid3x3, IndianRupee, Mountain, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bath, BedDouble, ChevronLeft, ChevronRight, Expand, Grid3x3, Mountain, Users } from 'lucide-react';
 import Picture from '../components/Picture.jsx';
 import Lightbox from '../components/Lightbox.jsx';
 import RoomCard from '../components/RoomCard.jsx';
@@ -10,14 +10,13 @@ import WhatsAppIcon from '../components/WhatsAppIcon.jsx';
 import useSwipe from '../hooks/useSwipe.js';
 import usePageMeta from '../hooks/usePageMeta.js';
 import { openAssistant } from '../data/assistant.js';
-import { property, rooms, roomTitle } from '../data/siteConfig.js';
-import { defaultEnquiry, formatPrice, roomById, roomImages, whatsappUrl } from '../data/helpers.js';
+import { property, rooms, roomTitle, roomTypes, stayOptions } from '../data/siteConfig.js';
+import { defaultEnquiry, KIDS_NOTE, occupancyText, roomById, roomImages, sharingSummary, tariff, whatsappUrl } from '../data/helpers.js';
 import { photoAlt } from '../components/Gallery.jsx';
 
 const ease = [0.22, 1, 0.36, 1];
 
 const blurb = {
-  family: 'A spacious family room with room for everyone to settle in after a day exploring Coonoor.',
   deluxe: 'A comfortable deluxe room with warm wooden furniture, a sitting area and a private bathroom.',
   valley: 'A valley view room that opens onto the hills — perfect for slow mornings and quiet evenings.',
 };
@@ -33,23 +32,20 @@ export default function RoomDetailPage() {
   const prev = () => setI(([x]) => [(x - 1 + n) % n, -1]);
   const swipe = useSwipe({ onNext: next, onPrev: prev, axis: 'x' });
   const title = room ? roomTitle(room) : '';
-  usePageMeta(room ? `Room ${room.number} – ${title}` : 'Room', room ? `Room ${room.number}, ${title} in ${room.block} Block at Aruvi Cottages, Coonoor. View photos and send a WhatsApp booking enquiry.` : '', `/rooms/${id}`);
+  usePageMeta(room ? `Room ${room.number} – ${title}` : 'Room', room ? `Room ${room.number}, ${title} at Aruvi Cottages, Coonoor – ${sharingSummary(room.type)}. View photos and send a WhatsApp booking enquiry.` : '', `/rooms/${id}`);
 
   if (!room) return <Navigate to="/rooms" replace />;
 
   const idx = rooms.indexOf(room);
   const prevRoom = rooms[(idx - 1 + rooms.length) % rooms.length];
   const nextRoom = rooms[(idx + 1) % rooms.length];
-  const similar = rooms.filter((r) => r.id !== room.id && (r.type === room.type || r.block === room.block)).slice(0, 3);
+  const similar = rooms.filter((r) => r.id !== room.id && r.type === room.type).slice(0, 3);
   const facts = [
-    { icon: Building2, label: 'Block', value: `${room.block} Block` },
-    { icon: room.type === 'valley' ? Mountain : Users, label: 'Category', value: title },
-    ...(room.price ? [{ icon: IndianRupee, label: 'Tariff', value: formatPrice(room.price) }] : []),
+    { icon: room.type === 'valley' ? Mountain : BedDouble, label: 'Category', value: title },
+    { icon: Users, label: 'Sharing', value: sharingSummary(room.type) },
     { icon: Bath, label: 'Bathroom', value: 'Private bathroom' },
-    ...(room.kitchenette ? [{ icon: CookingPot, label: 'Kitchenette', value: 'In-room kitchenette' }] : []),
     // Shown only once confirmed in siteConfig.js
-    ...(room.beds ? [{ icon: Users, label: 'Beds', value: room.beds }] : []),
-    ...(room.maxGuests ? [{ icon: Users, label: 'Occupancy', value: `Up to ${room.maxGuests} guests` }] : []),
+    ...(room.beds ? [{ icon: BedDouble, label: 'Beds', value: room.beds }] : []),
     ...(room.size ? [{ icon: Grid3x3, label: 'Size', value: room.size }] : []),
   ];
 
@@ -71,7 +67,7 @@ export default function RoomDetailPage() {
         <div className="container-x absolute inset-x-0 bottom-0 z-10 pb-44 text-white sm:pb-14">
           <Link to="/rooms" className="inline-flex items-center gap-2 text-sm text-white/80 hover:text-white"><ArrowLeft className="h-4 w-4" /> All rooms</Link>
           <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, ease }} className="mt-5 text-xs font-semibold uppercase tracking-[0.3em] text-gold-light">
-            {room.block} Block · Room {room.number}
+            {roomTypes[room.type].plural} · Room {room.number}
           </motion.p>
           <h1 className="mt-3 font-script text-5xl leading-tight sm:text-7xl">
             <span className="block overflow-hidden pb-2"><motion.span className="block" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 1, delay: 0.35, ease }}>{title}</motion.span></span>
@@ -98,7 +94,7 @@ export default function RoomDetailPage() {
             <p className="eyebrow text-gold">Room information</p>
             <h2 className="mt-4 font-display text-4xl font-medium text-forest-950 sm:text-5xl">Room {room.number}</h2>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-charcoal/70">
-              {blurb[room.type]}{room.kitchenette ? ' It also has its own kitchenette for self-paced stays.' : ''} Check-in from {property.checkIn}, check-out by {property.checkOut}.
+              {blurb[room.type]} Check-in from {property.checkIn}, check-out by {property.checkOut}.
             </p>
             <dl className="mt-10 grid gap-4 sm:grid-cols-2">
               {facts.map(({ icon: Icon, label, value }) => (
@@ -108,7 +104,24 @@ export default function RoomDetailPage() {
                 </div>
               ))}
             </dl>
-            <p className="mt-6 text-sm text-charcoal/55">Bed configuration, maximum occupancy and availability for your dates are confirmed on enquiry.</p>
+            <h3 className="mt-12 font-display text-2xl font-medium text-forest-950">Sharing options &amp; tariff</h3>
+            <div className="mt-4 overflow-hidden rounded-2xl border border-forest-900/10 bg-white">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-forest-900 text-xs uppercase tracking-widest text-white/80">
+                  <tr><th className="px-5 py-3 font-semibold">Sharing</th><th className="px-5 py-3 font-semibold">Maximum occupancy</th><th className="px-5 py-3 text-right font-semibold">Tariff / night</th></tr>
+                </thead>
+                <tbody>
+                  {stayOptions.filter((o) => o.type === room.type).map((o) => (
+                    <tr key={o.key} className="border-t border-forest-900/10">
+                      <td className="px-5 py-3.5 font-medium text-forest-950">{o.guests} sharing</td>
+                      <td className="px-5 py-3.5 text-charcoal/75">{occupancyText(o)}</td>
+                      <td className="px-5 py-3.5 text-right font-semibold text-forest-950">{tariff(o.price)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-4 text-sm text-charcoal/55">{KIDS_NOTE} Bed configuration and availability for your dates are confirmed on enquiry.</p>
           </div>
           <div className="lg:col-span-2">
             <div className="grid grid-cols-2 gap-3">

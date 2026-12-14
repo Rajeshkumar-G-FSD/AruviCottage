@@ -27,8 +27,8 @@ export default function RoomsSection({ number, limit, useUrl = false }) {
     <section id="rooms" className="section-y overflow-x-clip bg-forest-50/60">
       <div className="container-x">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-          <SectionHeading number={number} eyebrow="Explore A Block & B Block" title="Rooms with a view of the Nilgiris"
-            intro="Twelve rooms across two blocks — family rooms, deluxe rooms and valley view rooms, some with their own kitchenette." />
+          <SectionHeading number={number} eyebrow="12 bedrooms · deluxe & valley view" title="Rooms with a view of the Nilgiris"
+            intro="Twelve bedrooms — deluxe rooms for 2 or 3 sharing and valley view rooms for 2, 3 or 4 sharing." />
         </div>
 
         <LayoutGroup>

@@ -4,7 +4,7 @@
  * (see /firestore.rules).
  */
 import { rooms } from '../data/siteConfig.js';
-import { roomOption } from '../data/helpers.js';
+import { roomOption, stayByKey } from '../data/helpers.js';
 
 export const BOOKING_STATUSES = ['new', 'confirmed', 'completed', 'cancelled'];
 
@@ -21,7 +21,9 @@ export function bookingRecord(f, source) {
     adults: Number(f.adults) || 1,
     children,
     childAges: (f.childAges ?? []).slice(0, children).map(Number),
-    block: f.block || '',
+    stay: stayByKey(f.stay)?.key ?? '', // e.g. 'valley-3'
+    stayLabel: stayByKey(f.stay)?.label ?? '', // e.g. 'Valley View Room – 3 sharing'
+    rooms: Math.max(1, Number(f.rooms) || 1),
     room: r ? r.number : '',
     roomLabel: r ? roomOption(r) : '',
     meals: f.meals ?? [],

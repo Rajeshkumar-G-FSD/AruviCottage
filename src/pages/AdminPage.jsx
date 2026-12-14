@@ -9,7 +9,7 @@ import Logo from '../components/Logo.jsx';
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx';
 import { ADMINS, app, BOOKINGS } from '../lib/firebase.js';
 import { BOOKING_STATUSES, bookingRef } from '../lib/bookings.js';
-import { ageLabel, fmtDate, todayISO } from '../data/helpers.js';
+import { ageLabel, chargedSuffix, fmtDate, todayISO } from '../data/helpers.js';
 import { property } from '../data/siteConfig.js';
 
 const auth = getAuth(app);
@@ -172,7 +172,7 @@ function Dashboard({ user }) {
     return (bookings ?? [])
       .filter((b) => status === 'all' || b.status === status)
       .filter((b) => !upcomingOnly || b.checkOut >= today)
-      .filter((b) => !t || [b.name, b.phone, `${b.dial}${b.phone}`, bookingRef(b.id), b.room, b.block, b.requests].join(' ').toLowerCase().includes(t))
+      .filter((b) => !t || [b.name, b.phone, `${b.dial}${b.phone}`, bookingRef(b.id), b.room, b.stayLabel, b.requests].join(' ').toLowerCase().includes(t))
       .sort(upcomingOnly ? (a, b) => a.checkIn.localeCompare(b.checkIn) : () => 0);
   }, [bookings, status, upcomingOnly, q, today]);
 
@@ -183,9 +183,9 @@ function Dashboard({ user }) {
   };
 
   const exportCsv = () => {
-    const cols = ['Reference', 'Received', 'Status', 'Name', 'Mobile', 'Check-in', 'Check-out', 'Nights', 'Adults', 'Children', 'Child ages', 'Block', 'Room', 'Meals', 'Requests', 'Source'];
+    const cols = ['Reference', 'Received', 'Status', 'Name', 'Mobile', 'Check-in', 'Check-out', 'Nights', 'Adults', 'Children', 'Child ages', 'Room type & occupancy', 'Rooms', 'Meals', 'Requests', 'Source'];
     const rows = shown.map((b) => [bookingRef(b.id), created(b)?.toISOString() ?? '', b.status, b.name, `${b.dial} ${b.phone}`, b.checkIn, b.checkOut, nights(b), b.adults, b.children,
-      (b.childAges ?? []).map(ageLabel).join('; '), b.block, b.roomLabel || b.room, (b.meals ?? []).join('; '), b.requests, b.source]);
+      (b.childAges ?? []).map(ageLabel).join('; '), b.stayLabel || 'Any', b.rooms ?? 1, (b.meals ?? []).join('; '), b.requests, b.source]);
     const csv = [cols, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv' }));
@@ -266,8 +266,11 @@ function Dashboard({ user }) {
 
               <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <Info icon={CalendarDays} label="Stay">{fmtDate(b.checkIn)} → {fmtDate(b.checkOut)} <span className="text-charcoal/50">({nights(b)} night{nights(b) === 1 ? '' : 's'})</span></Info>
-                <Info icon={Users} label="Guests">{b.adults} adult{b.adults === 1 ? '' : 's'}{b.children ? `, ${b.children} child${b.children === 1 ? '' : 'ren'} (${(b.childAges ?? []).map(ageLabel).join(', ')})` : ''}</Info>
-                <Info icon={BedDouble} label="Room">{b.roomLabel || (b.block ? `${b.block}, any room` : 'Any')}</Info>
+                <Info icon={Users} label="Guests">{b.adults} adult{b.adults === 1 ? '' : 's'}{b.children ? `, ${b.children} child${b.children === 1 ? '' : 'ren'} (${(b.childAges ?? []).map(ageLabel).join(', ')})${chargedSuffix(b.childAges)}` : ''}</Info>
+                <Info icon={BedDouble} label="Room">
+                  {b.stayLabel || 'Any type'} · {b.rooms ?? 1} room{(b.rooms ?? 1) === 1 ? '' : 's'}
+                  {b.roomLabel && <span className="block text-charcoal/55">Preferred: {b.roomLabel}</span>}
+                </Info>
                 <Info icon={UtensilsCrossed} label="Meals">{b.meals?.length ? b.meals.join(', ') : 'None'}</Info>
               </dl>
               {b.requests && <p className="mt-3 rounded-xl bg-forest-50 px-4 py-2.5 text-sm text-charcoal/80"><span className="font-semibold text-forest-900">Requests: </span>{b.requests}</p>}

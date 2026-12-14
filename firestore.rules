@@ -19,7 +19,7 @@ service cloud.firestore {
     // What a website visitor is allowed to send.
     function validBooking(d) {
       return d.keys().hasOnly(['name', 'dial', 'phone', 'checkIn', 'checkOut', 'adults', 'children', 'childAges',
-                               'block', 'room', 'roomLabel', 'meals', 'requests', 'rulesAccepted', 'source', 'status', 'createdAt'])
+                               'stay', 'stayLabel', 'rooms', 'room', 'roomLabel', 'meals', 'requests', 'rulesAccepted', 'source', 'status', 'createdAt'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
         && d.dial is string && d.dial.matches('^[+][0-9]{1,4}$')
         && d.phone is string && d.phone.matches('^[0-9]{6,15}$')
@@ -27,7 +27,9 @@ service cloud.firestore {
         && d.adults is int && d.adults >= 1 && d.adults <= 50
         && d.children is int && d.children >= 0 && d.children <= 20
         && d.childAges is list && d.childAges.size() <= 20
-        && d.block is string && d.block.size() <= 20
+        && d.stay is string && d.stay.size() <= 20
+        && d.stayLabel is string && d.stayLabel.size() <= 60
+        && d.rooms is int && d.rooms >= 1 && d.rooms <= 12
         && d.room is string && d.room.size() <= 10
         && d.roomLabel is string && d.roomLabel.size() <= 80
         && d.meals is list && d.meals.size() <= 4

@@ -12,14 +12,14 @@ import { folderImages, folderOf, propertyImages } from '../data/helpers.js';
 export function photoAlt(key) {
   const folder = folderOf(key);
   const room = rooms.find((r) => r.folder === folder);
-  if (room) return `Room ${room.number}, ${roomTitle(room)} – ${room.block} Block, Aruvi Cottages Coonoor`;
+  if (room) return `Room ${room.number}, ${roomTitle(room)}, Aruvi Cottages Coonoor`;
   return `${folderLabels[folder] ?? folder} – Aruvi Cottages, Coonoor`;
 }
 
 const caption = (key) => {
   const folder = folderOf(key);
   const room = rooms.find((r) => r.folder === folder);
-  return room ? `Room ${room.number} · ${room.block} Block` : folderLabels[folder] ?? folder;
+  return room ? `Room ${room.number} · ${roomTitle(room)}` : folderLabels[folder] ?? folder;
 };
 
 /** Masonry gallery with filters, lazy loading and a full-screen lightbox. */

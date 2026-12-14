@@ -8,7 +8,7 @@ import WhatsAppIcon from '../components/WhatsAppIcon.jsx';
 import usePageMeta from '../hooks/usePageMeta.js';
 import { contact, foodContact, foodMenu, property } from '../data/siteConfig.js';
 import { menuCredits } from '../data/menuCredits.js';
-import { folderCover, foodWhatsappUrl, formatPrice, imageUrl, telUrl } from '../data/helpers.js';
+import { folderCover, foodWhatsappUrl, imageUrl, telUrl } from '../data/helpers.js';
 
 const ease = [0.22, 1, 0.36, 1];
 const DIETS = {
@@ -39,7 +39,6 @@ function Dish({ item, index }) {
       <div className="relative aspect-[4/3] overflow-hidden bg-forest-100">
         <Picture name={item.image} alt={`${item.name}${item.note ? ` – ${item.note}` : ''}`} sizes="(min-width:1280px) 25vw, (min-width:1024px) 33vw, 50vw"
           className="contents" imgClassName="h-full w-full object-cover transition-transform duration-[1.2s] ease-cinematic group-hover:scale-110" />
-        <span className="absolute top-2 right-2 rounded-full bg-forest-950/80 px-2.5 py-1 font-display text-base sm:top-3 sm:right-3 sm:px-3 sm:text-lg leading-none text-white backdrop-blur">{formatPrice(item.price)}</span>
       </div>
       <div className="flex flex-1 items-start gap-2 p-3 sm:gap-3 sm:p-5">
         <span className="mt-1 sm:mt-1.5"><DietMark diet={item.diet} /></span>
@@ -58,7 +57,7 @@ function DishCarousel() {
   const inView = useInView(ref, { once: true, margin: '200px' });
   const items = useMemo(() => foodMenu.sections.flatMap((s) => s.items.map((it) => ({
     image: imageUrl(it.image, 960),
-    text: `${it.name.length > 22 ? it.name.split(' / ')[0] : it.name} · ${formatPrice(it.price)}`,
+    text: it.name.length > 22 ? it.name.split(' / ')[0] : it.name,
     description: [it.name.length > 22 ? it.name : '', it.note, s.title].filter(Boolean).join(' · '),
   }))), []);
   if (typeof document !== 'undefined' && !supportsWebGL2()) return null;

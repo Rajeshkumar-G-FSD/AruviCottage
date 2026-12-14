@@ -25,13 +25,14 @@ export default function Amenities({ number, compact = false }) {
         <SectionHeading light number={number} eyebrow="Facilities & amenities" title="Everything for an easy mountain stay"
           intro="Comforts, services and safety, so you can simply settle in and enjoy Coonoor." />
 
-        <div className={`grid items-start gap-5 ${compact ? 'lg:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
+        {/* full page: columns, so short cards stack under each other without gaps */}
+        <div className={compact ? 'grid items-start gap-5 lg:grid-cols-2' : 'gap-5 md:columns-2 xl:columns-3 [&>*]:mb-5 [&>*]:break-inside-avoid'}>
           {groups.map((g) => {
             const isOpen = open.has(g.id);
             return (
               <motion.div key={g.id} layout initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }}
                 transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                className={`rounded-[1.75rem] border border-white/10 bg-white/[0.04] backdrop-blur ${!compact && g.items.length > 8 ? 'xl:row-span-2' : ''}`}>
+                className={`rounded-[1.75rem] border border-white/10 bg-white/[0.04] backdrop-blur`}>
                 <button type="button" onClick={() => toggle(g.id)} aria-expanded={isOpen}
                   className="flex w-full items-center gap-4 p-6 text-left">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold-light"><Icon name={g.icon} className="h-5 w-5" strokeWidth={1.6} /></span>

@@ -9,11 +9,13 @@ import SectionHeading from './SectionHeading.jsx';
 import { mealOptions, requestOptions, rooms, roomTypes } from '../data/siteConfig.js';
 import { bookingRecord } from '../lib/bookings.js';
 import {
-  ageLabel, CHILD_AGES, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, formatPrice, isValidName, isValidPhone, phoneError, roomOption, todayISO,
+  ageLabel, chargedChildren, CHILD_AGES, CHILD_CHARGE_NOTE, chargedSuffix, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, isValidName, isValidPhone, KIDS_NOTE, occupancyError, occupancyText, phoneError, stayByKey, tariff, todayISO,
 } from '../data/helpers.js';
 
-const BLOCKS = ['A Block', 'B Block'];
-const empty = { name: '', phone: '', country: DEFAULT_COUNTRY, checkIn: '', checkOut: '', adults: '2', children: '0', childAges: [], block: '', room: '', meals: [], requestPicks: [], requests: '' };
+const empty = { name: '', phone: '', country: DEFAULT_COUNTRY, checkIn: '', checkOut: '', adults: '2', children: '0', childAges: [], roomType: '', sharing: '', rooms: '1', meals: [], requestPicks: [], requests: '' };
+
+/** "valley-3" from the room type + occupancy dropdowns. */
+const stayKey = (f) => (f.roomType && f.sharing ? `${f.roomType}-${f.sharing}` : '');
 
 /** Validates the enquiry; returns { field: message }. */
 export function validateEnquiry(f) {
@@ -27,6 +29,12 @@ export function validateEnquiry(f) {
   if (!(Number(f.adults) >= 1)) e.adults = 'At least 1 adult.';
   if (!(Number(f.children) >= 0)) e.children = 'Enter 0 or more.';
   else if (f.childAges.slice(0, Number(f.children)).some((a) => a === '')) e.childAges = 'Please select each child’s age.';
+  if (!f.roomType) e.roomType = 'Please choose a room type.';
+  else if (!f.sharing) e.sharing = 'Please choose the occupancy.';
+  if (!e.adults && !e.children && !e.childAges && !e.roomType && !e.sharing) {
+    const occ = occupancyError({ ...f, stay: stayKey(f) });
+    if (occ) e.rooms = occ;
+  }
   return e;
 }
 
@@ -42,24 +50,25 @@ export default function BookingForm({ number, roomId }) {
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(null); // { summary, message, record } while the rules pop-up is open
 
-  // Pre-select a room from ?room=a4 (room detail page links here)
+  // Pre-select the room type from ?room=a4 (room detail pages link here)
   useEffect(() => {
     const r = rooms.find((x) => x.id === (roomId ?? params.get('room')));
-    if (r) setF((s) => ({ ...s, block: `${r.block} Block`, room: r.number }));
+    if (r) setF((s) => (s.roomType === r.type ? s : { ...s, roomType: r.type, sharing: '' }));
   }, [params, roomId]);
 
-  const roomOptions = useMemo(() => rooms.filter((r) => !f.block || `${r.block} Block` === f.block), [f.block]);
+  const sharingOptions = useMemo(() => roomTypes[f.roomType]?.sharing ?? [], [f.roomType]);
   const set = (k) => (e) => {
     let v = e.target.value;
     if (k === 'name') v = cleanName(v);
     if (k === 'children') v = v === '' ? '' : String(Math.min(10, Math.max(0, Math.floor(Number(v)) || 0)));
     setF((s) => ({
       ...s, [k]: v,
-      ...(k === 'block' ? { room: '' } : {}),
+      // occupancy options depend on the room type
+      ...(k === 'roomType' && !roomTypes[v]?.sharing.some((o) => String(o.guests) === s.sharing) ? { sharing: '' } : {}),
       // one age box per child, keeping ages already picked
       ...(k === 'children' ? { childAges: Array.from({ length: Number(v) || 0 }, (_, i) => s.childAges[i] ?? '') } : {}),
     }));
-    if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined }));
+    if (errors[k] || (['adults', 'children', 'roomType', 'sharing', 'rooms'].includes(k) && errors.rooms)) setErrors((x) => ({ ...x, [k]: undefined, rooms: undefined, ...(k === 'roomType' ? { sharing: undefined } : {}) }));
   };
 
   const submit = (e) => {
@@ -70,15 +79,15 @@ export default function BookingForm({ number, roomId }) {
       document.getElementById(`bk-${Object.keys(errs)[0]}`)?.focus();
       return;
     }
-    const r = rooms.find((x) => x.number === f.room);
+    const stay = stayKey(f);
     const requests = [...f.requestPicks, f.requests.trim()].filter(Boolean).join(', ');
-    const kids = Number(f.children) > 0 ? `${f.children} (${f.childAges.map(ageLabel).join(', ')})` : '0';
+    const kids = Number(f.children) > 0 ? `${f.children} (${f.childAges.map(ageLabel).join(', ')})${chargedSuffix(f.childAges)}` : '0';
     setPending({
-      message: enquiryMessage({ ...f, dial: f.country.dial, checkIn: fmtDate(f.checkIn), checkOut: fmtDate(f.checkOut), room: r ? roomOption(r) : '', requests }),
-      record: bookingRecord({ ...f, dial: f.country.dial, requests }, 'form'),
+      message: enquiryMessage({ ...f, dial: f.country.dial, checkIn: fmtDate(f.checkIn), checkOut: fmtDate(f.checkOut), stay, requests }),
+      record: bookingRecord({ ...f, stay, dial: f.country.dial, requests }, 'form'),
       summary: [
         ['Name', f.name.trim()], ['Mobile', `${f.country.dial} ${f.phone}`], ['Dates', `${fmtDate(f.checkIn)} → ${fmtDate(f.checkOut)}`],
-        ['Guests', `${f.adults} adults · ${kids} children`], ['Room', r ? roomOption(r) : f.block || 'Any'],
+        ['Guests', `${f.adults} adults · ${kids} children`], ['Room type', roomTypes[f.roomType].plural], ['Occupancy', `${f.sharing} sharing (max ${occupancyText(stayByKey(stay))})`], ['Rooms', f.rooms],
         ['Meals', f.meals.length ? f.meals.join(', ') : 'None'],
       ],
     });
@@ -86,7 +95,7 @@ export default function BookingForm({ number, roomId }) {
 
   const setAge = (i) => (e) => {
     setF((s) => ({ ...s, childAges: s.childAges.map((a, j) => (j === i ? e.target.value : a)) }));
-    if (errors.childAges) setErrors((x) => ({ ...x, childAges: undefined }));
+    if (errors.childAges || errors.rooms) setErrors((x) => ({ ...x, childAges: undefined, rooms: undefined }));
   };
   const toggleRequest = (o) => setF((s) => ({ ...s, requestPicks: requestOptions.filter((m) => (m === o ? !s.requestPicks.includes(o) : s.requestPicks.includes(m))) }));
   const toggleMeal = (o) => setF((s) => ({ ...s, meals: mealOptions.filter((m) => (m === o ? !s.meals.includes(o) : s.meals.includes(m))) }));
@@ -150,31 +159,47 @@ export default function BookingForm({ number, roomId }) {
                     <span className="mb-1 block text-xs text-charcoal/55">Child {i + 1}</span>
                     <select className={`field ${errors.childAges && a === '' ? '!border-red-400' : ''}`} value={a} onChange={setAge(i)} aria-label={`Age of child ${i + 1}`}>
                       <option value="">Age</option>
-                      {CHILD_AGES.map((x) => <option key={x} value={x}>{x === '0' ? 'Under 1' : ageLabel(x)}</option>)}
+                      {CHILD_AGES.map((x) => <option key={x} value={x}>{x === '0' ? 'Under 1' : ageLabel(x)}{chargedChildren([x]) ? ' (charged)' : ''}</option>)}
                     </select>
                   </label>
                 ))}
               </div>
               <Err k="childAges" />
+              <p className={`mt-2.5 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium ${chargedChildren(f.childAges) ? 'bg-gold/15 text-[#7a5410]' : 'bg-forest-50 text-forest-800'}`} role="note">
+                <span aria-hidden="true">ⓘ</span>
+                <span>
+                  {CHILD_CHARGE_NOTE}
+                  {chargedChildren(f.childAges) > 0 && ` ${chargedChildren(f.childAges)} of your children ${chargedChildren(f.childAges) === 1 ? 'is' : 'are'} above that age, so extra charges apply. The team will confirm the amount on WhatsApp.`}
+                </span>
+              </p>
             </fieldset>
           )}
           <div>
-            <label htmlFor="bk-block" className="label">Preferred block</label>
-            <select id="bk-block" className="field" value={f.block} onChange={set('block')}>
-              <option value="">Any block</option>
-              {BLOCKS.map((b) => <option key={b}>{b}</option>)}
+            <label htmlFor="bk-roomType" className="label">Room type *</label>
+            <select id="bk-roomType" className={field('roomType')} value={f.roomType} onChange={set('roomType')} aria-invalid={!!errors.roomType}>
+              <option value="">Select room type</option>
+              {Object.values(roomTypes).map((t) => <option key={t.id} value={t.id}>{t.plural}</option>)}
             </select>
+            <Err k="roomType" />
           </div>
           <div>
-            <label htmlFor="bk-room" className="label">Preferred room</label>
-            <select id="bk-room" className="field" value={f.room} onChange={set('room')}>
-              <option value="">Any room</option>
-              {roomOptions.map((r) => <option key={r.id} value={r.number}>{roomOption(r)}</option>)}
+            <label htmlFor="bk-sharing" className="label">Occupancy *</label>
+            <select id="bk-sharing" className={field('sharing')} value={f.sharing} onChange={set('sharing')} disabled={!f.roomType} aria-invalid={!!errors.sharing}>
+              <option value="">{f.roomType ? 'Select occupancy' : 'Choose a room type first'}</option>
+              {sharingOptions.map((o) => <option key={o.guests} value={String(o.guests)}>{o.guests} sharing – max {occupancyText(o)} · {tariff(o.price)}</option>)}
+            </select>
+            <Err k="sharing" />
+          </div>
+          <div>
+            <label htmlFor="bk-rooms" className="label">Number of rooms *</label>
+            <select id="bk-rooms" className={field('rooms')} value={f.rooms} onChange={set('rooms')} aria-invalid={!!errors.rooms}>
+              {Array.from({ length: rooms.length }, (_, i) => String(i + 1)).map((n) => <option key={n} value={n}>{n} room{n === '1' ? '' : 's'}</option>)}
             </select>
           </div>
-          <p className="-mt-2 text-xs text-charcoal/55 sm:col-span-2">
-            Tariffs: {Object.values(roomTypes).map((t) => `${t.label} ${formatPrice(t.price)}`).join(' · ')}
-          </p>
+          <div className="self-end pb-1 sm:col-span-1">
+            <Err k="rooms" />
+            <p className="mt-1.5 text-xs text-charcoal/55">{KIDS_NOTE} Up to 2 kids per room.</p>
+          </div>
           <fieldset className="sm:col-span-2">
             <legend className="label flex w-full items-center justify-between gap-3">
               <span>Meals (choose any)</span>
@@ -216,7 +241,7 @@ export default function BookingForm({ number, roomId }) {
           </div>
         </motion.form>
         <BookingConfirmModal open={!!pending} {...pending} onClose={() => setPending(null)}
-          onDone={() => { setSent(true); setF((s) => ({ ...empty, block: s.block, room: s.room })); setErrors({}); }} />
+          onDone={() => { setSent(true); setF((s) => ({ ...empty, roomType: s.roomType })); setErrors({}); }} />
       </div>
     </section>
   );

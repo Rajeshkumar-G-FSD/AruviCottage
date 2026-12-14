@@ -57,7 +57,7 @@ export const seo = {
   siteUrl: 'https://aruvicottages.com',
   title: 'Aruvi Cottages Coonoor | Valley View & Family Cottages with Campfire',
   description:
-    'Aruvi Cottages, Coonoor – a peaceful mountain retreat with 12 rooms across A Block and B Block, valley view rooms, family rooms, dining and campfire nights in the Nilgiris.',
+    'Aruvi Cottages, Coonoor – a peaceful mountain retreat with 12 bedrooms – deluxe and valley view rooms for couples, families and groups, with dining and campfire nights in the Nilgiris.',
 };
 
 /* ── Photo folders (exact names on disk) ──────────────────────────────────── */
@@ -75,46 +75,69 @@ export const FOLDERS = {
 };
 
 /* ── Room categories ──────────────────────────────────────────────────────── */
+/** Children below this age count as kids; from this age they count as adults. */
+export const ADULT_AGE = 12;
+/** Children older than this are charged (told to guests when they pick ages). */
+export const FREE_CHILD_MAX_AGE = 8;
+
+/**
+ * Every room is a Deluxe Room or a Valley View Room, booked as 2, 3 or 4 sharing.
+ * adults / kids = maximum occupancy of one room at that sharing (kids = below 12 years).
+ * price: tariff in ₹ per room per night; null shows "On request" until the property confirms it.
+ */
 export const roomTypes = {
-  // price: room tariff in ₹ (confirmed by the property)
-  family: { id: 'family', label: 'Family Room', price: 3000 },
-  deluxe: { id: 'deluxe', label: 'Deluxe Room', price: 2500 },
-  valley: { id: 'valley', label: 'Valley View Room', price: 3000 },
+  deluxe: {
+    id: 'deluxe', label: 'Deluxe Room', plural: 'Deluxe Rooms',
+    sharing: [
+      { guests: 2, adults: 2, kids: 2, price: null },
+      { guests: 3, adults: 3, kids: 2, price: null },
+    ],
+  },
+  valley: {
+    id: 'valley', label: 'Valley View Room', plural: 'Valley View Rooms',
+    sharing: [
+      { guests: 2, adults: 2, kids: 2, price: null },
+      { guests: 3, adults: 3, kids: 2, price: null },
+      { guests: 4, adults: 4, kids: 2, price: null },
+    ],
+  },
 };
+
+/** Every bookable option, e.g. { key: 'valley-3', label: 'Valley View Room – 3 sharing', adults: 3, kids: 2 }. */
+export const stayOptions = Object.values(roomTypes).flatMap((t) => t.sharing.map((o) => ({
+  ...o, key: `${t.id}-${o.guests}`, type: t.id, label: `${t.label} – ${o.guests} sharing`,
+})));
 
 /**
  * Rooms. `folder` is the photo folder (exact name on disk); `cover` is the
- * file name of the photo shown first. price comes from the room type; size / beds / maxGuests stay
- * null until confirmed by the property — they are hidden while null.
+ * file name of the photo shown first. size / beds stay null until confirmed
+ * by the property — they are hidden while null. `unit` only picks the photo
+ * folder (ABlock / BBlock on disk) and is never shown to guests.
  */
-const room = (id, block, type, folder, cover, extra = {}) => ({
-  id: id.toLowerCase(), number: id, block, type, folder: `${block === 'A' ? 'ABlock' : 'BBlock'}/${folder}`, cover,
-  kitchenette: false, price: roomTypes[type].price, size: null, beds: null, maxGuests: null, ...extra,
+const room = (id, unit, type, folder, cover, extra = {}) => ({
+  id: id.toLowerCase(), number: id, unit, type, folder: `${unit === 'A' ? 'ABlock' : 'BBlock'}/${folder}`, cover,
+  size: null, beds: null, ...extra,
 });
 
 export const rooms = [
-  room('A1', 'A', 'family', 'FamilyRoom A1', '6'),
-  room('A2', 'A', 'family', 'FamilyRoom A2', '8'),
+  room('A1', 'A', 'deluxe', 'FamilyRoom A1', '6'),
+  room('A2', 'A', 'deluxe', 'FamilyRoom A2', '8'),
   room('A3', 'A', 'valley', 'ValleyViewRoom A3', '10'),
   room('A4', 'A', 'deluxe', 'Delex Room A4', '2'),
   room('A5', 'A', 'deluxe', 'Delex Room A5', '3'),
   room('A6', 'A', 'valley', 'Valley View Room A6', '10'),
-  room('B1', 'B', 'deluxe', 'Delex Room B1 Kitchen', '24', { kitchenette: true }),
-  room('B2', 'B', 'valley', 'ValleyViewRoom B2 kitchen', '35', { kitchenette: true }),
+  room('B1', 'B', 'deluxe', 'Delex Room B1 Kitchen', '24'),
+  room('B2', 'B', 'valley', 'ValleyViewRoom B2 kitchen', '35'),
   room('B3', 'B', 'deluxe', 'Delex Room B3', '26'),
   room('B4', 'B', 'valley', 'valley View B4', '30'),
   room('B5', 'B', 'deluxe', 'Delex Room B5', '28'),
   room('B6', 'B', 'valley', 'Valley View B6', '32'),
 ];
 
-export const roomTitle = (r) =>
-  `${roomTypes[r.type].label}${r.kitchenette ? ' with Kitchenette' : ''}`;
+export const roomTitle = (r) => roomTypes[r.type].label;
 
 export const roomFilters = [
   { id: 'all', label: 'All Rooms', test: () => true },
-  { id: 'a', label: 'A Block', test: (r) => r.block === 'A' },
-  { id: 'b', label: 'B Block', test: (r) => r.block === 'B' },
-  { id: 'family', label: 'Family Rooms', test: (r) => r.type === 'family' },
   { id: 'deluxe', label: 'Deluxe Rooms', test: (r) => r.type === 'deluxe' },
   { id: 'valley', label: 'Valley View Rooms', test: (r) => r.type === 'valley' },
 ];
@@ -122,8 +145,8 @@ export const roomFilters = [
 /* ── Hero circles (right-hand wheel) ──────────────────────────────────────── */
 export const heroSlides = [
   { id: 'front', name: 'Front View', type: 'Aruvi Cottages, Coonoor', folder: 'Aruvi FrontView', cover: '16', link: '/about' },
-  { id: 'a-block', name: 'A Block', type: 'Family, deluxe & valley rooms', folder: 'ABlock', cover: '6', link: '/rooms?filter=a' },
-  { id: 'b-block', name: 'B Block', type: 'Rooms with kitchenettes', folder: 'BBlock', cover: '30', link: '/rooms?filter=b' },
+  { id: 'deluxe', name: 'Deluxe Rooms', type: '2 & 3 sharing', folder: 'ABlock/Delex Room A4', cover: '2', link: '/rooms?filter=deluxe' },
+  { id: 'valley', name: 'Valley View Rooms', type: '2, 3 & 4 sharing', folder: 'BBlock/valley View B4', cover: '30', link: '/rooms?filter=valley' },
   { id: 'balcony', name: 'Balcony View', type: 'Misty Nilgiri mountains', folder: 'Aruvi BalconyView', cover: '13', link: '/gallery?filter=balcony' },
   { id: 'dining', name: 'Dining', type: 'Meals with a valley view', folder: 'Aruvi Dining', cover: '15', link: '/gallery?filter=dining' },
   { id: 'night', name: 'Night View', type: 'Cottages under the stars', folder: 'Aruvi Nightview', cover: '11', link: '/gallery?filter=night' },
@@ -136,21 +159,20 @@ export const heroSlides = [
 /* ── Facilities & amenities ───────────────────────────────────────────────── */
 export const amenityGroups = [
   { id: 'facilities', title: 'Facilities', icon: 'Building2', items: [
-    ['Sun deck', 'Sun'], ['Full power backup', 'BatteryCharging'], ['Kitchenette', 'CookingPot'], ['Parking available', 'Car'],
-    ['Photo session', 'Camera'], ['Smoking room', 'Cigarette'], ['Garden view', 'Flower2'], ['Kids meals', 'Baby'],
+    ['Sun deck', 'Sun'], ['Parking available', 'Car'],
+    ['Photo session', 'Camera'], ['Smoking room', 'Cigarette'], ['Tea garden view', 'Leaf'], ['Kids meals', 'Baby'],
   ] },
   { id: 'amenities', title: 'Amenities', icon: 'Sparkles', items: [
-    ['Wi-Fi', 'Wifi'], ['Dining hall', 'Utensils'], ['Housekeeping', 'SprayCan'], ['Ironing service', 'Shirt'],
+    ['Wi-Fi', 'Wifi'], ['Dining under the skies', 'Utensils'], ['Housekeeping', 'SprayCan'],
     ['Umbrella', 'Umbrella'], ['Refrigerator', 'Refrigerator'], ['Washing machine available', 'WashingMachine'],
     ['Bonfire pit', 'Flame'], ['Luggage assistance', 'Luggage'], ['Multilingual staff', 'Languages'],
     ['Outdoor furniture', 'Armchair'], ['Private bathroom', 'Bath'], ['Seating area', 'Sofa'],
   ] },
   { id: 'services', title: 'Guest Services', icon: 'ConciergeBell', items: [
-    ['24-hour concierge / help desk', 'ConciergeBell'], ['24-hour room service', 'Clock'], ['Caretaker', 'UserCheck'],
-    ['Disinfectant dispensers', 'Droplets'],
+    ['Caretaker', 'UserCheck'], ['Homemade food & care', 'CookingPot'],
   ] },
   { id: 'seating', title: 'Common Seating Areas', icon: 'Armchair', items: [
-    ['Lounge', 'Sofa'], ['Balcony', 'Fence'], ['Lawn', 'Trees'], ['Reception', 'Bell'], ['Sit-out area', 'Armchair'],
+    ['Lounge', 'Sofa'], ['Balcony', 'Fence'], ['Sit-out area', 'Armchair'],
   ] },
   { id: 'food', title: 'Food & Drinks', icon: 'UtensilsCrossed', items: [
     ['Barbecue', 'Beef'], ['Restaurant', 'UtensilsCrossed'],
@@ -159,7 +181,7 @@ export const amenityGroups = [
     ['Doctor on call', 'Stethoscope'], ['First aid', 'BriefcaseMedical'], ['Medical centre', 'Hospital'],
   ] },
   { id: 'safety', title: 'Safety & Security', icon: 'ShieldCheck', items: [
-    ['CCTV', 'Cctv'], ['Fireplace', 'Heater'], ['Security guard', 'ShieldCheck'],
+    ['CCTV', 'Cctv'], ['Fireplace', 'Heater'],
   ] },
   { id: 'entertainment', title: 'Entertainment & Activities', icon: 'Music', items: [
     ['Bonfire / campfire', 'Flame'], ['Music system', 'Music'], ['Nature walk', 'Footprints'],
@@ -180,6 +202,7 @@ export const houseRules = [
   `Check-in is from ${property.checkIn} and check-out is by ${property.checkOut}.`,
   'Every adult guest must show a valid government photo ID (Aadhaar, passport, driving licence or voter ID) at check-in.',
   'Pets are not allowed.',
+  'Children above 8 years are charged.',
   'This is an enquiry, not an instant booking. Your stay is confirmed only after our team replies on WhatsApp with availability and the final tariff.',
   'Please keep noise low in the evenings out of respect for other guests and the neighbourhood.',
   'Guests are responsible for any damage to the rooms or property during their stay.',
@@ -193,7 +216,7 @@ export const experiences = [
   { id: 'balcony', title: 'Balcony Views', text: 'Slow evenings looking across forested peaks from the terrace.', folder: 'parking view', cover: '14' },
   { id: 'dining', title: 'Dining Experiences', text: 'Meals and evening tea at tables that face the valley.', folder: 'Aruvi Dining', cover: '15' },
   { id: 'walks', title: 'Nature Walks', text: 'Wander the green hillside and the tree-lined paths around the cottages.', folder: 'Aruvi Back View', cover: '12' },
-  { id: 'family', title: 'Family Gatherings', text: 'Spacious family rooms and a fire-lit courtyard made for long conversations.', folder: 'Aruvi Nightview', cover: '20' },
+  { id: 'family', title: 'Family Gatherings', text: 'Rooms for families and groups, and a fire-lit courtyard made for long conversations.', folder: 'Aruvi Nightview', cover: '20' },
   { id: 'evenings', title: 'Peaceful Evening Views', text: 'Warm lights come on across the cottages as the valley goes quiet.', folder: 'Aruvi Nightview', cover: '19' },
 ];
 
@@ -255,9 +278,9 @@ export const ootyDestinations = [
 /* ── Gallery filters ──────────────────────────────────────────────────────── */
 export const galleryFilters = [
   { id: 'all', label: 'All Photos', folders: null },
-  { id: 'a', label: 'A Block', folders: ['ABlock'] },
-  { id: 'b', label: 'B Block', folders: ['BBlock'] },
   { id: 'rooms', label: 'Rooms', folders: ['ABlock', 'BBlock'] },
+  { id: 'deluxe', label: 'Deluxe Rooms', folders: rooms.filter((r) => r.type === 'deluxe').map((r) => r.folder) },
+  { id: 'valley', label: 'Valley View Rooms', folders: rooms.filter((r) => r.type === 'valley').map((r) => r.folder) },
   { id: 'front', label: 'Front View', folders: ['Aruvi FrontView'] },
   { id: 'balcony', label: 'Balcony View', folders: ['Aruvi BalconyView'] },
   { id: 'dining', label: 'Dining', folders: ['Aruvi Dining'] },
@@ -349,5 +372,6 @@ export const foodMenu = {
       ['Non-Veg Meals', 'Limited', 150, 'nonveg-meals', 'nonveg'],
       ['Rice', 'Per serving / bowl', 80, 'rice', 'veg'],
     ] },
+  // the price column is kept for the team's reference only: food prices are not shown on the website
   ].map((s) => ({ ...s, items: s.items.map(([name, note, price, image, diet]) => ({ name, note, price, image: `menu-${image}`, diet })) })),
 };

@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, ChevronLeft, ChevronRight, CookingPot, Expand, Mountain } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Expand, Mountain, Users } from 'lucide-react';
 import Picture from './Picture.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import useSwipe from '../hooks/useSwipe.js';
-import { roomTitle } from '../data/siteConfig.js';
-import { defaultEnquiry, formatPrice, roomImages, whatsappUrl } from '../data/helpers.js';
+import { roomTitle, roomTypes } from '../data/siteConfig.js';
+import { defaultEnquiry, sharingSummary, tariff, roomImages, whatsappUrl } from '../data/helpers.js';
 
 const ease = [0.22, 1, 0.36, 1];
+
+/** "From ₹2,500" once prices are set, otherwise "Tariff on request". */
+const fromPrice = (room) => {
+  const prices = roomTypes[room.type].sharing.map((o) => o.price).filter((p) => p != null);
+  return prices.length ? `From ${tariff(Math.min(...prices))}` : 'Tariff on request';
+};
 const photoSlide = {
   enter: (dir) => ({ x: dir >= 0 ? '100%' : '-100%' }),
   center: { x: 0 },
@@ -42,7 +48,7 @@ export default function RoomCard({ room, onOpenGallery }) {
         </AnimatePresence>
         <span className="pointer-events-none absolute top-4 left-4 flex items-center gap-2">
           <span className="rounded-full bg-forest-950/70 px-3 py-1 font-display text-lg leading-none text-white backdrop-blur">{room.number}</span>
-          <span className="rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-forest-900">{room.block} Block</span>
+          <span className="rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-forest-900">{roomTypes[room.type].plural}</span>
         </span>
         <span className="pointer-events-none absolute top-4 right-4 rounded-full bg-black/40 p-2 text-white opacity-0 backdrop-blur transition group-hover:opacity-100">
           <Expand className="h-4 w-4" />
@@ -65,11 +71,11 @@ export default function RoomCard({ room, onOpenGallery }) {
         <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Room {room.number}</p>
         <div className="mt-2 flex items-start justify-between gap-3">
           <h3 className="font-display text-[1.65rem] leading-tight font-medium text-forest-950">{title}</h3>
-          {room.price && <p className="shrink-0 rounded-full bg-gold/15 px-3 py-1 text-sm font-semibold text-forest-950">{formatPrice(room.price)}</p>}
+          <p className="shrink-0 rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-forest-950">{fromPrice(room)}</p>
         </div>
         <ul className="mt-3 flex flex-wrap gap-2 text-xs text-forest-800">
           {room.type === 'valley' && <li className="flex items-center gap-1.5 rounded-full bg-forest-50 px-3 py-1"><Mountain className="h-3 w-3" /> Valley view</li>}
-          {room.kitchenette && <li className="flex items-center gap-1.5 rounded-full bg-forest-50 px-3 py-1"><CookingPot className="h-3 w-3" /> Kitchenette</li>}
+          <li className="flex items-center gap-1.5 rounded-full bg-forest-50 px-3 py-1"><Users className="h-3 w-3" /> {sharingSummary(room.type)}</li>
           <li className="rounded-full bg-forest-50 px-3 py-1">Private bathroom</li>
         </ul>
         <div className="mt-auto flex flex-wrap gap-2 pt-6">

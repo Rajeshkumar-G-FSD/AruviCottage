@@ -9,10 +9,10 @@ import BookingConfirmModal from './BookingConfirmModal.jsx';
 import { bookingRecord, bookingRef } from '../lib/bookings.js';
 import useKeyboard from '../hooks/useKeyboard.js';
 import { ASSISTANT_EVENT } from '../data/assistant.js';
-import { amenityGroups, contact, foodContact, foodMenu, mealOptions, property, requestOptions, rooms, roomTypes } from '../data/siteConfig.js';
+import { amenityGroups, contact, foodContact, foodMenu, mealOptions, property, requestOptions, rooms, roomTypes, stayOptions } from '../data/siteConfig.js';
 import {
-  ageLabel, CHILD_AGES, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, formatPrice, fullAddress, isValidName, isValidPhone,
-  phoneError, roomOption, todayISO, whatsappUrl,
+  ageLabel, CHILD_AGES, CHILD_CHARGE_NOTE, chargedSuffix, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, fullAddress, isValidName, isValidPhone, KIDS_NOTE,
+  occupancyError, occupancyText, phoneError, stayByKey, tariff, todayISO, whatsappUrl,
 } from '../data/helpers.js';
 
 /*
@@ -22,14 +22,15 @@ import {
  * the enquiry is saved to Firebase for the admin dashboard.
  */
 
-const STEPS = ['name', 'phone', 'checkIn', 'checkOut', 'adults', 'children', 'childAges', 'block', 'room', 'meals', 'requests', 'review'];
+const STEPS = ['name', 'phone', 'checkIn', 'checkOut', 'adults', 'children', 'childAges', 'roomType', 'sharing', 'rooms', 'meals', 'requests', 'review'];
 const MENU = ['Book a stay', 'Rooms & prices', 'Food menu', 'Facilities', 'Location', 'Check-in time', 'Talk to a person'];
 const MULTI = {
   meals: { options: mealOptions, none: 'No meals' },
   requests: { options: requestOptions, none: 'No special requests' },
 };
 const AGE_CHIPS = CHILD_AGES.map((a) => (a === '0' ? 'Under 1' : a));
-const typePrices = Object.values(roomTypes).map((t) => `${t.label} – ${formatPrice(t.price)}`).join('\n');
+const typePrices = stayOptions.map((o) => `${o.label} (max ${occupancyText(o)}): ${tariff(o.price)}`).join('\n');
+const sharingChip = (o) => `${o.guests} sharing · max ${occupancyText(o)}`;
 
 const ask = {
   name: 'Lovely! What name should we make the enquiry under? (letters only)',
@@ -37,10 +38,11 @@ const ask = {
   checkIn: 'Which date would you like to check in? (Check-in is from 12:00 PM)',
   checkOut: 'And your check-out date? (Check-out is by 11:00 AM)',
   adults: 'How many adults will be staying?',
-  children: 'And how many children?',
-  childAges: 'How old is child {n}?',
-  block: 'Do you have a preferred block?',
-  room: `Any preferred room? Tariffs per room:\n${typePrices}`,
+  children: `And how many children? (${CHILD_CHARGE_NOTE})`,
+  childAges: `How old is child {n}? (${CHILD_CHARGE_NOTE})`,
+  roomType: 'Which room type would you like?',
+  sharing: `What occupancy do you need? ${KIDS_NOTE}`,
+  rooms: 'How many rooms do you need?',
   meals: 'Would you like meals from our in-house kitchen? Pick as many as you like, then tap Continue.',
   requests: 'Any special requests? Pick as many as you like (you can also type your own), then tap Continue.',
 };
@@ -50,15 +52,15 @@ function answer(text) {
   const t = text.toLowerCase();
   if (/(book|reserve|availability|available|stay|enquir)/.test(t)) return { start: true };
   if (/(price|tariff|rate|cost|charge|₹|\brs\b)/.test(t) && !/room/.test(t))
-    return { text: `Room tariffs:\n${typePrices}\n\nThe team will confirm availability and the final tariff for your dates on WhatsApp.`, chips: ['Book a stay', 'Rooms & prices', 'Food menu'] };
+    return { text: `Room tariffs per room per night:\n${typePrices}\n\n${KIDS_NOTE} The team will confirm availability and the tariff for your dates on WhatsApp.`, chips: ['Book a stay', 'Rooms & prices', 'Food menu'] };
   if (/(menu|food|breakfast|lunch|dinner|snack|eat|meal|restaurant|order)/.test(t))
     return {
       text: `Our in-house kitchen serves:\n${foodMenu.sections.flatMap((s) => s.timings).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nFood takes ${foodMenu.prepTime} to prepare. For food orders call ${foodContact.phone}.`,
       route: { to: '/menu', label: 'See the full menu with photos' }, chips: ['Book a stay'],
     };
-  if (/(room|block|family|deluxe|valley|kitchen)/.test(t))
+  if (/(room|block|unit|family|deluxe|valley|sharing|occupan)/.test(t))
     return {
-      text: `We have 12 rooms in two blocks:\n\nA Block — A1, A2 Family Rooms · A3, A6 Valley View Rooms · A4, A5 Deluxe Rooms\n\nB Block — B1 Deluxe Room with Kitchenette · B2 Valley View Room with Kitchenette · B3, B5 Deluxe Rooms · B4, B6 Valley View Rooms\n\nTariffs:\n${typePrices}`,
+      text: `We have 12 bedrooms:\n\nDeluxe Rooms — ${rooms.filter((r) => r.type === 'deluxe').map((r) => r.number).join(', ')} (2 or 3 sharing)\n\nValley View Rooms — ${rooms.filter((r) => r.type === 'valley').map((r) => r.number).join(', ')} (2, 3 or 4 sharing)\n\n${typePrices}\n\n${KIDS_NOTE}`,
       chips: ['Book a stay', 'Facilities'],
     };
   if (/(check.?in|check.?out|time|timing)/.test(t))
@@ -107,7 +109,7 @@ export default function BookingAssistant() {
   const startBooking = useCallback((preset = {}) => {
     setData(preset);
     setStep('name');
-    say(bot(preset.room ? `Great choice — Room ${preset.room}! ${ask.name}` : ask.name));
+    say(bot(preset.type ? `Great choice — a ${roomTypes[preset.type].label}! ${ask.name}` : ask.name));
   }, [say]);
 
   // Open from anywhere (floating button, room pages…)
@@ -118,7 +120,7 @@ export default function BookingAssistant() {
       setOpen(true);
       const r = rooms.find((x) => x.id === e.detail?.room);
       if (!countRef.current) greet();
-      if (r) startBooking({ block: `${r.block} Block`, room: r.number });
+      if (r) startBooking({ type: r.type });
     };
     window.addEventListener(ASSISTANT_EVENT, onOpen);
     return () => window.removeEventListener(ASSISTANT_EVENT, onOpen);
@@ -131,33 +133,27 @@ export default function BookingAssistant() {
   const nextStep = (from, d) => {
     if (from === 'childAges' && (d.childAges?.length ?? 0) < Number(d.children)) return 'childAges';
     let i = STEPS.indexOf(from) + 1;
-    // skip steps already answered (e.g. a room picked from a room page)
+    // skip steps already answered (e.g. the room type from a room page)
     while (STEPS[i] === 'childAges' && (d.childAges?.length ?? 0) >= Number(d.children || 0)) i++;
-    while (STEPS[i] === 'block' && d.block) i++;
-    while (STEPS[i] === 'room' && d.room) i++;
+    while (STEPS[i] === 'roomType' && d.type) i++;
     return STEPS[i];
   };
 
   const prompt = (s, d) => {
     if (s === 'review') {
-      const r = rooms.find((x) => x.number === d.room);
-      const kids = Number(d.children) > 0 ? `${d.children} (${d.childAges.map(ageLabel).join(', ')})` : '0';
+      const o = stayByKey(d.stay);
+      const kids = Number(d.children) > 0 ? `${d.children} (${d.childAges.map(ageLabel).join(', ')})${chargedSuffix(d.childAges)}` : '0';
       say(bot('Here’s your enquiry. Tap below to send it on WhatsApp — the team will confirm availability and tariff.', {
         summary: [
           ['Name', d.name], ['Mobile', `${d.dial} ${d.phone}`], ['Check-in', fmtDate(d.checkIn)], ['Check-out', fmtDate(d.checkOut)],
-          ['Adults', d.adults], ['Children', kids], ['Block', d.block || 'Any'],
-          ['Room', r ? roomOption(r) : 'Any'], ['Meals', d.meals?.length ? d.meals.join(', ') : 'None'], ['Requests', d.requests || 'None'],
+          ['Adults', d.adults], ['Children', kids], ['Room type', roomTypes[o.type].plural],
+          ['Occupancy', `${o.guests} sharing (max ${occupancyText(o)})`], ['Rooms', d.rooms], ['Meals', d.meals?.length ? d.meals.join(', ') : 'None'], ['Requests', d.requests || 'None'],
         ],
         send: true,
       }));
       return;
     }
-    const chips =
-      s === 'adults' ? ['1', '2', '3', '4', '5', '6'] :
-      s === 'children' ? ['0', '1', '2', '3', '4'] :
-      s === 'childAges' ? AGE_CHIPS :
-      s === 'block' ? ['A Block', 'B Block', 'Any'] :
-      s === 'room' ? [...rooms.filter((r) => !d.block || `${r.block} Block` === d.block).map(roomOption), 'Any'] : undefined;
+    const chips = chipsFor(s, d);
     if (MULTI[s]) setMultiSel([]);
     const text = ask[s].replace('{name}', d.name?.split(' ')[0] ?? '').replace('{n}', (d.childAges?.length ?? 0) + 1);
     say(bot(text, {
@@ -165,6 +161,15 @@ export default function BookingAssistant() {
       multi: MULTI[s] ? s : null, route: s === 'meals' ? { to: '/menu', label: 'View the food menu with photos' } : undefined,
     }));
   };
+
+  /** Quick-reply buttons for a booking step. */
+  const chipsFor = (s, d) => (
+      s === 'adults' ? ['1', '2', '3', '4', '5', '6'] :
+      s === 'children' ? ['0', '1', '2', '3', '4'] :
+      s === 'childAges' ? AGE_CHIPS :
+      s === 'roomType' ? Object.values(roomTypes).map((t) => t.plural) :
+      s === 'sharing' ? stayOptions.filter((o) => o.type === d.type).map(sharingChip) :
+      s === 'rooms' ? ['1', '2', '3', '4', '5', '6'] : undefined);
 
   /** Validate and store one answer of the booking flow; returns an error or null. */
   const take = (s, raw) => {
@@ -178,8 +183,26 @@ export default function BookingAssistant() {
       case 'adults': if (!/^\d+$/.test(v) || +v < 1 || +v > 50) return 'Please enter a number of adults (at least 1).'; d.adults = v; break;
       case 'children': if (!/^\d+$/.test(v) || +v > 20) return 'Please enter a number (0 if none).'; d.children = String(+v); d.childAges = []; break;
       case 'childAges': { const a = /^under/i.test(v) ? 0 : /^\d+$/.test(v) ? +v : NaN; if (!(a >= 0 && a <= 17)) return 'Please tap an age (0–17 years).'; d.childAges = [...(d.childAges ?? []), String(a)]; break; }
-      case 'block': d.block = /^a/i.test(v) ? 'A Block' : /^b/i.test(v) ? 'B Block' : ''; d.blockAsked = true; break;
-      case 'room': { const r = rooms.find((x) => x.number.toLowerCase() === v.split(/[\s–-]/)[0].toLowerCase()); d.room = r ? r.number : ''; d.roomAsked = true; if (r && !d.block) d.block = `${r.block} Block`; break; }
+      case 'roomType': {
+        const t = /deluxe/i.test(v) ? 'deluxe' : /valley/i.test(v) ? 'valley' : null;
+        if (!t) return 'Please tap Deluxe Rooms or Valley View Rooms.';
+        d.type = t;
+        delete d.stay;
+        break;
+      }
+      case 'sharing': {
+        const o = stayOptions.find((x) => x.type === d.type && x.guests === Number(v.match(/\d/)?.[0]));
+        if (!o) return `Please tap one of the occupancy options (${roomTypes[d.type].sharing.map((x) => `${x.guests} sharing`).join(', ')}).`;
+        d.stay = o.key;
+        break;
+      }
+      case 'rooms': {
+        if (!/^\d+$/.test(v) || +v < 1 || +v > rooms.length) return `Please enter a number of rooms (1–${rooms.length}).`;
+        const err = occupancyError({ ...d, rooms: v });
+        if (err) return err;
+        d.rooms = String(+v);
+        break;
+      }
       case 'meals': {
         if (/^(no|none|skip|no meals)/i.test(v)) d.meals = [];
         else { const m = mealOptions.filter((o) => new RegExp(o.slice(0, 5), 'i').test(v)); if (!m.length) return 'Please tap the meals you’d like, or “No meals”.'; d.meals = m; }
@@ -189,7 +212,7 @@ export default function BookingAssistant() {
       default: break;
     }
     setData(d);
-    const n = nextStep(s, { ...d, block: d.block || d.blockAsked, room: d.room || d.roomAsked });
+    const n = nextStep(s, d);
     setStep(n);
     prompt(n, d);
     return null;
@@ -201,7 +224,7 @@ export default function BookingAssistant() {
     setInput('');
     if (step && step !== 'review') {
       const err = take(step, text);
-      if (err) say(bot(err, { date: step === 'checkIn' || step === 'checkOut' }), 350);
+      if (err) say(bot(err, { date: step === 'checkIn' || step === 'checkOut', chips: chipsFor(step, data) }), 350);
       return;
     }
     const a = answer(text);
@@ -211,12 +234,11 @@ export default function BookingAssistant() {
 
   /** Opens the house-rules pop-up; it sends WhatsApp and saves to Firebase. */
   const sendWhatsApp = () => {
-    const r = rooms.find((x) => x.number === data.room);
     const summary = msgs.findLast((m) => m.summary)?.summary ?? [];
     setPending({
-      message: enquiryMessage({ ...data, checkIn: fmtDate(data.checkIn), checkOut: fmtDate(data.checkOut), room: r ? roomOption(r) : '' }),
+      message: enquiryMessage({ ...data, checkIn: fmtDate(data.checkIn), checkOut: fmtDate(data.checkOut), }),
       record: bookingRecord(data, 'assistant'),
-      summary: summary.filter(([k]) => ['Name', 'Check-in', 'Check-out', 'Room'].includes(k)),
+      summary: summary.filter(([k]) => ['Name', 'Check-in', 'Check-out', 'Room type', 'Occupancy', 'Rooms'].includes(k)),
     });
   };
   const sent = (id) => {
@@ -314,7 +336,7 @@ export default function BookingAssistant() {
             ) : (
               <input
                 ref={inputRef}
-                type={isDate ? 'date' : step === 'adults' || step === 'children' || step === 'childAges' ? 'number' : 'text'}
+                type={isDate ? 'date' : step === 'adults' || step === 'children' || step === 'childAges' || step === 'rooms' ? 'number' : 'text'}
                 min={isDate ? (step === 'checkOut' && data.checkIn ? data.checkIn : todayISO()) : step === 'childAges' ? 0 : undefined}
                 max={step === 'childAges' ? 17 : undefined}
                 value={input}
