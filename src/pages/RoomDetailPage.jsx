@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, ArrowRight, Bath, Building2, ChevronLeft, ChevronRight, CookingPot, Expand, Grid3x3, IndianRupee, Mountain, Users } from 'lucide-react';
+import Picture from '../components/Picture.jsx';
+import Lightbox from '../components/Lightbox.jsx';
+import RoomCard from '../components/RoomCard.jsx';
+import BookingForm from '../components/BookingForm.jsx';
+import WhatsAppIcon from '../components/WhatsAppIcon.jsx';
+import useSwipe from '../hooks/useSwipe.js';
+import usePageMeta from '../hooks/usePageMeta.js';
+import { openAssistant } from '../data/assistant.js';
+import { property, rooms, roomTitle } from '../data/siteConfig.js';
+import { defaultEnquiry, formatPrice, roomById, roomImages, whatsappUrl } from '../data/helpers.js';
+import { photoAlt } from '../components/Gallery.jsx';
+
+const ease = [0.22, 1, 0.36, 1];
+
+const blurb = {
+  family: 'A spacious family room with room for everyone to settle in after a day exploring Coonoor.',
+  deluxe: 'A comfortable deluxe room with warm wooden furniture, a sitting area and a private bathroom.',
+  valley: 'A valley view room that opens onto the hills — perfect for slow mornings and quiet evenings.',
+};
+
+export default function RoomDetailPage() {
+  const { id } = useParams();
+  const room = roomById(id);
+  const [[i, dir], setI] = useState([0, 0]);
+  const [lightbox, setLightbox] = useState(null);
+  const images = room ? roomImages(room) : [];
+  const n = images.length;
+  const next = () => setI(([x]) => [(x + 1) % n, 1]);
+  const prev = () => setI(([x]) => [(x - 1 + n) % n, -1]);
+  const swipe = useSwipe({ onNext: next, onPrev: prev, axis: 'x' });
+  const title = room ? roomTitle(room) : '';
+  usePageMeta(room ? `Room ${room.number} – ${title}` : 'Room', room ? `Room ${room.number}, ${title} in ${room.block} Block at Aruvi Cottages, Coonoor. View photos and send a WhatsApp booking enquiry.` : '', `/rooms/${id}`);
+
+  if (!room) return <Navigate to="/rooms" replace />;
+
+  const idx = rooms.indexOf(room);
+  const prevRoom = rooms[(idx - 1 + rooms.length) % rooms.length];
+  const nextRoom = rooms[(idx + 1) % rooms.length];
+  const similar = rooms.filter((r) => r.id !== room.id && (r.type === room.type || r.block === room.block)).slice(0, 3);
+  const facts = [
+    { icon: Building2, label: 'Block', value: `${room.block} Block` },
+    { icon: room.type === 'valley' ? Mountain : Users, label: 'Category', value: title },
+    ...(room.price ? [{ icon: IndianRupee, label: 'Tariff', value: formatPrice(room.price) }] : []),
+    { icon: Bath, label: 'Bathroom', value: 'Private bathroom' },
+    ...(room.kitchenette ? [{ icon: CookingPot, label: 'Kitchenette', value: 'In-room kitchenette' }] : []),
+    // Shown only once confirmed in siteConfig.js
+    ...(room.beds ? [{ icon: Users, label: 'Beds', value: room.beds }] : []),
+    ...(room.maxGuests ? [{ icon: Users, label: 'Occupancy', value: `Up to ${room.maxGuests} guests` }] : []),
+    ...(room.size ? [{ icon: Grid3x3, label: 'Size', value: room.size }] : []),
+  ];
+
+  return (
+    <>
+      {/* Full-screen photo gallery */}
+      <section className="relative h-[100svh] min-h-[600px] overflow-hidden bg-forest-950" {...swipe} aria-roledescription="carousel" aria-label={`Room ${room.number} photos`}>
+        <AnimatePresence initial={false} custom={dir}>
+          <motion.div key={images[i]} className="absolute inset-0" custom={dir}
+            initial={{ clipPath: dir >= 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)', scale: 1.1 }}
+            animate={{ clipPath: 'inset(0 0% 0 0%)', scale: 1 }}
+            exit={{ opacity: 0.6, transition: { duration: 1.1 } }}
+            transition={{ clipPath: { duration: 1.1, ease: [0.77, 0, 0.18, 1] }, scale: { duration: 5, ease } }}>
+            <Picture name={images[i]} alt={photoAlt(images[i])} priority sizes="100vw" className="contents" imgClassName="h-full w-full object-cover" />
+          </motion.div>
+        </AnimatePresence>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/40" />
+
+        <div className="container-x absolute inset-x-0 bottom-0 z-10 pb-44 text-white sm:pb-14">
+          <Link to="/rooms" className="inline-flex items-center gap-2 text-sm text-white/80 hover:text-white"><ArrowLeft className="h-4 w-4" /> All rooms</Link>
+          <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, ease }} className="mt-5 text-xs font-semibold uppercase tracking-[0.3em] text-gold-light">
+            {room.block} Block · Room {room.number}
+          </motion.p>
+          <h1 className="mt-3 font-script text-5xl leading-tight sm:text-7xl">
+            <span className="block overflow-hidden pb-2"><motion.span className="block" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 1, delay: 0.35, ease }}>{title}</motion.span></span>
+          </h1>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button onClick={() => openAssistant({ room: room.id })} className="btn-whatsapp"><WhatsAppIcon className="h-4 w-4" /> Enquire on WhatsApp</button>
+            <button onClick={() => setLightbox(i)} className="btn border border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20"><Expand className="h-4 w-4" /> View full screen</button>
+          </div>
+        </div>
+
+        {n > 1 && (
+          <div className="absolute bottom-24 left-5 z-10 flex items-center gap-3 sm:right-28 sm:bottom-14 sm:left-auto">
+            <span className="font-display text-xl text-white">{String(i + 1).padStart(2, '0')} <span className="text-white/50">/ {String(n).padStart(2, '0')}</span></span>
+            <button onClick={prev} className="rounded-full border border-white/30 p-3 text-white backdrop-blur hover:bg-white/15" aria-label="Previous photo"><ChevronLeft className="h-5 w-5" /></button>
+            <button onClick={next} className="rounded-full border border-white/30 p-3 text-white backdrop-blur hover:bg-white/15" aria-label="Next photo"><ChevronRight className="h-5 w-5" /></button>
+          </div>
+        )}
+      </section>
+
+      {/* Room information */}
+      <section className="section-y bg-ivory">
+        <div className="container-x grid gap-14 lg:grid-cols-5">
+          <div className="lg:col-span-3">
+            <p className="eyebrow text-gold">Room information</p>
+            <h2 className="mt-4 font-display text-4xl font-medium text-forest-950 sm:text-5xl">Room {room.number}</h2>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-charcoal/70">
+              {blurb[room.type]}{room.kitchenette ? ' It also has its own kitchenette for self-paced stays.' : ''} Check-in from {property.checkIn}, check-out by {property.checkOut}.
+            </p>
+            <dl className="mt-10 grid gap-4 sm:grid-cols-2">
+              {facts.map(({ icon: Icon, label, value }) => (
+                <div key={label} className="flex items-center gap-4 rounded-2xl border border-forest-900/10 bg-white p-5">
+                  <Icon className="h-6 w-6 text-gold" strokeWidth={1.6} />
+                  <div><dt className="text-xs uppercase tracking-widest text-charcoal/50">{label}</dt><dd className="mt-0.5 font-medium text-forest-950">{value}</dd></div>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-6 text-sm text-charcoal/55">Bed configuration, maximum occupancy and availability for your dates are confirmed on enquiry.</p>
+          </div>
+          <div className="lg:col-span-2">
+            <div className="grid grid-cols-2 gap-3">
+              {images.map((img, k) => (
+                <button key={img} onClick={() => setLightbox(k)} className={`group overflow-hidden rounded-2xl ${k === 0 ? 'col-span-2' : ''}`} aria-label={`Open photo ${k + 1}`}>
+                  <Picture name={img} alt={photoAlt(img)} sizes="(min-width:1024px) 30vw, 50vw" className="contents"
+                    imgClassName={`w-full object-cover transition-transform duration-700 group-hover:scale-105 ${k === 0 ? 'aspect-video' : 'aspect-square'}`} />
+                </button>
+              ))}
+            </div>
+            <a href={whatsappUrl(defaultEnquiry(`Room ${room.number} (${title})`))} target="_blank" rel="noopener noreferrer" className="btn-whatsapp mt-5 w-full py-3.5">
+              <WhatsAppIcon className="h-4 w-4" /> Quick WhatsApp enquiry
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <BookingForm roomId={room.id} />
+
+      {/* More rooms */}
+      <section className="section-y bg-forest-50/60">
+        <div className="container-x">
+          <div className="mb-10 flex items-end justify-between gap-4">
+            <h2 className="font-display text-4xl font-medium text-forest-950">You may also like</h2>
+            <div className="hidden gap-2 sm:flex">
+              <Link to={`/rooms/${prevRoom.id}`} className="btn-outline"><ArrowLeft className="h-4 w-4" /> {prevRoom.number}</Link>
+              <Link to={`/rooms/${nextRoom.id}`} className="btn-outline">{nextRoom.number} <ArrowRight className="h-4 w-4" /></Link>
+            </div>
+          </div>
+          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {similar.map((r) => <RoomCard key={r.id} room={r} />)}
+          </div>
+        </div>
+      </section>
+
+      <Lightbox images={images.map((image) => ({ image, alt: photoAlt(image) }))} index={lightbox} onClose={() => setLightbox(null)} onChange={setLightbox} />
+    </>
+  );
+}
