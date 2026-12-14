@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { Clock, Phone, Timer, UtensilsCrossed } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { Clock, Hand, Phone, Timer, UtensilsCrossed } from 'lucide-react';
+import CircularGallery, { supportsWebGL2 } from '../components/CircularGallery.jsx';
 import PageHero from '../components/PageHero.jsx';
 import Picture from '../components/Picture.jsx';
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx';
 import usePageMeta from '../hooks/usePageMeta.js';
 import { contact, foodContact, foodMenu, property } from '../data/siteConfig.js';
 import { menuCredits } from '../data/menuCredits.js';
-import { folderCover, foodWhatsappUrl, formatPrice, telUrl } from '../data/helpers.js';
+import { folderCover, foodWhatsappUrl, formatPrice, imageUrl, telUrl } from '../data/helpers.js';
 
 const ease = [0.22, 1, 0.36, 1];
 const DIETS = {
@@ -48,6 +49,36 @@ function Dish({ item, index }) {
         </div>
       </div>
     </motion.article>
+  );
+}
+
+/** WebGL dish carousel: curved, draggable, tap a dish to open it full size. */
+function DishCarousel() {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: '200px' });
+  const items = useMemo(() => foodMenu.sections.flatMap((s) => s.items.map((it) => ({
+    image: imageUrl(it.image, 960),
+    text: `${it.name.length > 22 ? it.name.split(' / ')[0] : it.name} · ${formatPrice(it.price)}`,
+    description: [it.name.length > 22 ? it.name : '', it.note, s.title].filter(Boolean).join(' · '),
+  }))), []);
+  if (typeof document !== 'undefined' && !supportsWebGL2()) return null;
+  return (
+    <section className="relative overflow-hidden bg-forest-950 py-20 text-white sm:py-24">
+      <div className="container-x flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow text-gold">From our kitchen</p>
+          <h2 className="mt-3 font-display text-4xl font-medium sm:text-5xl">A taste of Aruvi</h2>
+        </div>
+        <p className="flex items-center gap-2 text-sm text-white/60"><Hand className="h-4 w-4 text-gold-light" /> Drag to explore · tap a dish to open</p>
+      </div>
+      <div ref={ref} className="relative mt-6 h-[440px] sm:h-[600px]">
+        {inView && (
+          <CircularGallery items={items} bend={3} textColor="#ffffff" borderRadius={0.05} scrollEase={0.05}
+            itemSize={1} itemAspect={0.78} gap={0.26} wave={1} fadeEdges={0.12} shadow={0.25} scrollSpeed={2}
+            autoScroll={0} snap grayscale={false} showTitles openOnClick intro aria-label="Dishes from the Aruvi kitchen" />
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -94,6 +125,8 @@ export default function MenuPage() {
           </motion.aside>
         </div>
       </section>
+
+      <DishCarousel />
 
       {/* Menu sections */}
       <section className="bg-forest-50/60 pb-24">
