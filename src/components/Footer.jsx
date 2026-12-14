@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, MapPin, Navigation, Phone } from 'lucide-react';
+import { ArrowUpRight, LockKeyhole, MapPin, Navigation, Phone } from 'lucide-react';
 import { NAV_ITEMS } from './Navbar.jsx';
 import { Wordmark } from './Logo.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
@@ -53,8 +53,15 @@ export default function Footer() {
           </ul>
           <p className="mt-3 text-white/40">Attraction photos from Wikimedia Commons, used under their Creative Commons / public-domain licences.</p>
         </details>
-        <div className="mt-8 flex flex-col justify-between gap-3 border-t border-white/10 pt-8 text-xs sm:flex-row">
+        <div className="mt-8 flex flex-col justify-between gap-3 border-t border-white/10 pt-8 text-xs sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
           <p>© {new Date().getFullYear()} {property.fullName}, Coonoor · The Nilgiris. All rights reserved.</p>
+          <Link to="/admin" rel="nofollow" title="Admin login"
+            className="group inline-flex w-fit items-center gap-2 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold text-white/80 ring-1 ring-gold-light/40 transition hover:bg-gold-light hover:text-forest-950">
+            <LockKeyhole className="h-3.5 w-3.5 text-gold-light transition group-hover:text-forest-950" />
+            Admin login
+          </Link>
+          </div>
           <p className="flex items-center gap-1.5">
             Developed by
             <a href="https://www.datazync.com/" target="_blank" rel="noopener noreferrer"

@@ -3,11 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, Send, UtensilsCrossed } from 'lucide-react';
 import PhoneInput from './PhoneInput.jsx';
+import BookingConfirmModal from './BookingConfirmModal.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import SectionHeading from './SectionHeading.jsx';
 import { mealOptions, requestOptions, rooms, roomTypes } from '../data/siteConfig.js';
+import { bookingRecord } from '../lib/bookings.js';
 import {
-  ageLabel, CHILD_AGES, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, formatPrice, isValidName, isValidPhone, phoneError, roomOption, todayISO, whatsappUrl,
+  ageLabel, CHILD_AGES, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, formatPrice, isValidName, isValidPhone, phoneError, roomOption, todayISO,
 } from '../data/helpers.js';
 
 const BLOCKS = ['A Block', 'B Block'];
@@ -29,14 +31,16 @@ export function validateEnquiry(f) {
 }
 
 /**
- * WhatsApp booking enquiry. On submit, opens wa.me with a formatted message.
- * This is an enquiry, not an instant confirmed booking.
+ * WhatsApp booking enquiry. On submit the guest accepts the house rules in a
+ * pop-up, then WhatsApp opens with the message and the enquiry is saved to
+ * Firebase. This is an enquiry, not an instant confirmed booking.
  */
 export default function BookingForm({ number, roomId }) {
   const [params] = useSearchParams();
   const [f, setF] = useState(empty);
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
+  const [pending, setPending] = useState(null); // { summary, message, record } while the rules pop-up is open
 
   // Pre-select a room from ?room=a4 (room detail page links here)
   useEffect(() => {
@@ -67,16 +71,17 @@ export default function BookingForm({ number, roomId }) {
       return;
     }
     const r = rooms.find((x) => x.number === f.room);
-    const msg = enquiryMessage({
-      ...f,
-      dial: f.country.dial,
-      checkIn: fmtDate(f.checkIn),
-      checkOut: fmtDate(f.checkOut),
-      room: r ? roomOption(r) : '',
-      requests: [...f.requestPicks, f.requests.trim()].filter(Boolean).join(', '),
+    const requests = [...f.requestPicks, f.requests.trim()].filter(Boolean).join(', ');
+    const kids = Number(f.children) > 0 ? `${f.children} (${f.childAges.map(ageLabel).join(', ')})` : '0';
+    setPending({
+      message: enquiryMessage({ ...f, dial: f.country.dial, checkIn: fmtDate(f.checkIn), checkOut: fmtDate(f.checkOut), room: r ? roomOption(r) : '', requests }),
+      record: bookingRecord({ ...f, dial: f.country.dial, requests }, 'form'),
+      summary: [
+        ['Name', f.name.trim()], ['Mobile', `${f.country.dial} ${f.phone}`], ['Dates', `${fmtDate(f.checkIn)} → ${fmtDate(f.checkOut)}`],
+        ['Guests', `${f.adults} adults · ${kids} children`], ['Room', r ? roomOption(r) : f.block || 'Any'],
+        ['Meals', f.meals.length ? f.meals.join(', ') : 'None'],
+      ],
     });
-    window.open(whatsappUrl(msg), '_blank', 'noopener');
-    setSent(true);
   };
 
   const setAge = (i) => (e) => {
@@ -210,6 +215,8 @@ export default function BookingForm({ number, roomId }) {
             {sent && <p className="text-sm text-forest-700" role="status">WhatsApp opened with your enquiry — just tap send.</p>}
           </div>
         </motion.form>
+        <BookingConfirmModal open={!!pending} {...pending} onClose={() => setPending(null)}
+          onDone={() => { setSent(true); setF((s) => ({ ...empty, block: s.block, room: s.room })); setErrors({}); }} />
       </div>
     </section>
   );

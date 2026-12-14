@@ -55,7 +55,7 @@ function dropOriginals() {
 }
 
 /** Copies index.html into each route folder so deep links work on static hosts. */
-const PAGES = ['about', 'rooms', 'amenities', 'experiences', 'gallery', 'attractions', 'menu', 'contact',
+const PAGES = ['about', 'rooms', 'amenities', 'experiences', 'gallery', 'attractions', 'menu', 'contact', 'admin',
   ...['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((r) => `rooms/${r}`)];
 function pageFolders() {
   let outDir;

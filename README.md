@@ -79,3 +79,24 @@ Before going live, replace `https://aruvicottages.com` with the real domain in
 - **Food menu**: the `foodMenu` object in `siteConfig.js` holds the dishes, prices and timings. Dish photos are in `public/images/original/Menu/<name>.jpg`; run `npm run images` after changing one. They are Wikimedia Commons stock photos, credited in `src/data/menuCredits.js` and on the /menu page. Replace them with your own dish photos when you can.
 - **Food orders** go to `foodContact` (+91 93446 30423). Room enquiries go to `contact` (+91 98848 30423).
 - **Phone country list** for the enquiry form and the assistant: `countries` (`digits` = local number length, typed without the country code).
+
+## Bookings in Firebase + admin dashboard
+
+When a guest sends an enquiry (booking form or assistant), a pop-up shows the
+house rules (`houseRules` in `src/data/siteConfig.js`). After they tick “I agree”,
+WhatsApp opens with the message and the enquiry is saved to Firestore
+(`bookings` collection, Firebase project `aruvi-cottages`, config in `src/lib/firebase.js`).
+
+The admin dashboard is at **/admin** (lock icon at the bottom of the footer).
+
+One-time setup in the [Firebase console](https://console.firebase.google.com/project/aruvi-cottages):
+
+1. **Firestore → Rules:** paste the contents of `firestore.rules` and publish.
+   (Or `npx firebase-tools deploy --only firestore:rules`.) Until this is done,
+   enquiries still go to WhatsApp but are not saved.
+2. **Authentication → Sign-in method:** enable **Email/Password**.
+3. **Authentication → Users → Add user:** create the admin's email and password, and copy the User UID.
+4. **Firestore → Data:** create a collection `admins` and add a document whose
+   **Document ID is that UID** (any field, e.g. `name: "Owner"`).
+   Repeat 3–4 for each admin. Accounts not in `admins` cannot see bookings.
+5. **Authentication → Settings → Authorized domains:** add the live website domain.

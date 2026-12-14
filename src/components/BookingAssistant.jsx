@@ -5,6 +5,8 @@ import { Check, RotateCcw, Send, UtensilsCrossed, X } from 'lucide-react';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import Logo from './Logo.jsx';
 import PhoneInput from './PhoneInput.jsx';
+import BookingConfirmModal from './BookingConfirmModal.jsx';
+import { bookingRecord, bookingRef } from '../lib/bookings.js';
 import useKeyboard from '../hooks/useKeyboard.js';
 import { ASSISTANT_EVENT } from '../data/assistant.js';
 import { amenityGroups, contact, foodContact, foodMenu, mealOptions, property, requestOptions, rooms, roomTypes } from '../data/siteConfig.js';
@@ -15,9 +17,9 @@ import {
 
 /*
  * WhatsApp booking assistant: a guided chat that answers common questions and
- * collects the enquiry step by step, then opens WhatsApp with the formatted
- * message. It runs entirely in the browser (no data is stored or sent anywhere
- * except the WhatsApp message the guest chooses to send).
+ * collects the enquiry step by step. Before sending, the guest accepts the
+ * house rules in a pop-up; then WhatsApp opens with the formatted message and
+ * the enquiry is saved to Firebase for the admin dashboard.
  */
 
 const STEPS = ['name', 'phone', 'checkIn', 'checkOut', 'adults', 'children', 'childAges', 'block', 'room', 'meals', 'requests', 'review'];
@@ -86,6 +88,7 @@ export default function BookingAssistant() {
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [multiSel, setMultiSel] = useState([]);
   const [typing, setTyping] = useState(false);
+  const [pending, setPending] = useState(null); // rules pop-up data
   const listRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -121,7 +124,7 @@ export default function BookingAssistant() {
     return () => window.removeEventListener(ASSISTANT_EVENT, onOpen);
   }, [greet, startBooking]);
 
-  useKeyboard({ Escape: () => setOpen(false) }, open);
+  useKeyboard({ Escape: () => setOpen(false) }, open && !pending);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs, typing]);
   useEffect(() => { if (open) setTimeout(() => inputRef.current?.focus(), 350); }, [open, step]);
 
@@ -206,18 +209,28 @@ export default function BookingAssistant() {
     else say(bot(a.text, { chips: a.chips, link: a.link, route: a.route }));
   };
 
+  /** Opens the house-rules pop-up; it sends WhatsApp and saves to Firebase. */
   const sendWhatsApp = () => {
     const r = rooms.find((x) => x.number === data.room);
-    const msg = enquiryMessage({ ...data, checkIn: fmtDate(data.checkIn), checkOut: fmtDate(data.checkOut), room: r ? roomOption(r) : '' });
-    window.open(whatsappUrl(msg), '_blank', 'noopener');
+    const summary = msgs.findLast((m) => m.summary)?.summary ?? [];
+    setPending({
+      message: enquiryMessage({ ...data, checkIn: fmtDate(data.checkIn), checkOut: fmtDate(data.checkOut), room: r ? roomOption(r) : '' }),
+      record: bookingRecord(data, 'assistant'),
+      summary: summary.filter(([k]) => ['Name', 'Check-in', 'Check-out', 'Room'].includes(k)),
+    });
+  };
+  const sent = (id) => {
     setStep(null);
-    say(bot('WhatsApp is open with your enquiry — just tap send. Anything else I can help with?', { chips: ['Rooms', 'Location', 'Facilities'] }), 400);
+    setMsgs((m) => m.map((x) => ({ ...x, send: false })));
+    say(bot(`WhatsApp is open with your enquiry — just tap send.${id ? ` Your reference is ${bookingRef(id)}.` : ''} Anything else I can help with?`, { chips: ['Rooms', 'Location', 'Facilities'] }), 400);
   };
 
   const isDate = step === 'checkIn' || step === 'checkOut';
   const toggleMulti = (key, o) => setMultiSel((x) => (x.includes(o) ? x.filter((y) => y !== o) : MULTI[key].options.filter((y) => y === o || x.includes(y))));
 
   return (
+    <>
+    <BookingConfirmModal open={!!pending} {...pending} onClose={() => setPending(null)} onDone={sent} />
     <AnimatePresence>
       {open && (
         <motion.div
@@ -319,5 +332,6 @@ export default function BookingAssistant() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }

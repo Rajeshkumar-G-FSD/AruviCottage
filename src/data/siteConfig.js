@@ -172,6 +172,20 @@ export const policies = [
   { label: 'Pets', value: 'Not allowed', icon: 'PawPrint' },
 ];
 
+/**
+ * House rules shown in a pop-up that guests must accept before an enquiry is
+ * sent. Edit freely: the list is used by the booking form and the assistant.
+ */
+export const houseRules = [
+  `Check-in is from ${property.checkIn} and check-out is by ${property.checkOut}.`,
+  'Every adult guest must show a valid government photo ID (Aadhaar, passport, driving licence or voter ID) at check-in.',
+  'Pets are not allowed.',
+  'This is an enquiry, not an instant booking. Your stay is confirmed only after our team replies on WhatsApp with availability and the final tariff.',
+  'Please keep noise low in the evenings out of respect for other guests and the neighbourhood.',
+  'Guests are responsible for any damage to the rooms or property during their stay.',
+  'Meals are cooked fresh to order. Food orders use a separate number: +91 93446 30423.',
+];
+
 /* ── Experiences ──────────────────────────────────────────────────────────── */
 export const experiences = [
   { id: 'campfire', title: 'Campfire Nights', text: 'Gather around the bonfire pit on the deck as the hills fade into the night sky.', folder: 'Campfire', cover: '36' },

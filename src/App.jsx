@@ -22,6 +22,7 @@ const AttractionsPage = lazy(() => import('./pages/AttractionsPage.jsx'));
 const MenuPage = lazy(() => import('./pages/MenuPage.jsx'));
 const ContactPage = lazy(() => import('./pages/ContactPage.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
 
 /** Curtain that sweeps over the screen between pages. */
 function PageTransition({ children }) {
@@ -55,6 +56,18 @@ export default function App() {
     const t = setTimeout(() => setLoading(false), reduce ? 300 : 1800);
     return () => clearTimeout(t);
   }, []);
+
+  // Firebase Analytics, loaded once the browser is idle
+  useEffect(() => {
+    const start = () => import('./lib/analytics.js').then((m) => m.startAnalytics()).catch(() => {});
+    const id = 'requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 4000 }) : setTimeout(start, 3000);
+    return () => ('cancelIdleCallback' in window ? cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
+
+  // The admin dashboard is a separate screen without the website's header and footer
+  if (location.pathname.startsWith('/admin')) {
+    return <Suspense fallback={<PageFallback />}><AdminPage /></Suspense>;
+  }
 
   return (
     <SmoothScroll>

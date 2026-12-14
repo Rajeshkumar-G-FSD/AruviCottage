@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Aruvi Cottages — Firestore security rules.
+// Deploy with:  npx firebase-tools deploy --only firestore:rules --project aruvi-cottages
+// (or paste this into Firebase console → Firestore Database → Rules → Publish).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // An admin is a signed-in user whose UID has a document in /admins.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isDate(v) {
+      return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // What a website visitor is allowed to send.
+    function validBooking(d) {
+      return d.keys().hasOnly(['name', 'dial', 'phone', 'checkIn', 'checkOut', 'adults', 'children', 'childAges',
+                               'block', 'room', 'roomLabel', 'meals', 'requests', 'rulesAccepted', 'source', 'status', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.dial is string && d.dial.matches('^[+][0-9]{1,4}$')
+        && d.phone is string && d.phone.matches('^[0-9]{6,15}$')
+        && isDate(d.checkIn) && isDate(d.checkOut) && d.checkOut > d.checkIn
+        && d.adults is int && d.adults >= 1 && d.adults <= 50
+        && d.children is int && d.children >= 0 && d.children <= 20
+        && d.childAges is list && d.childAges.size() <= 20
+        && d.block is string && d.block.size() <= 20
+        && d.room is string && d.room.size() <= 10
+        && d.roomLabel is string && d.roomLabel.size() <= 80
+        && d.meals is list && d.meals.size() <= 4
+        && d.requests is string && d.requests.size() <= 1000
+        && d.rulesAccepted == true
+        && d.source in ['form', 'assistant']
+        && d.status == 'new'
+        && d.createdAt == request.time;
+    }
+
+    match /bookings/{id} {
+      allow create: if validBooking(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Admin list: managed only from the Firebase console.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}
