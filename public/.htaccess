@@ -1,13 +1,37 @@
-# Single-page app: send unknown paths to index.html
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule . /index.html [L]
+# Aruvi Cottages — Apache / cPanel settings
+Options -MultiViews -Indexes
+DirectoryIndex index.html
 
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType image/avif "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType text/css "access plus 1 year"
-  ExpiresByType application/javascript "access plus 1 year"
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Uncomment the next 2 lines once SSL (AutoSSL / Let's Encrypt) is active, to force https://
+  # RewriteCond %{HTTPS} off
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Single-page app: real files and folders are served as-is, every other URL loads the app
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Compress text files
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript application/json image/svg+xml
+</IfModule>
+
+AddType image/avif .avif
+AddType image/webp .webp
+
+# Caching: hashed assets and images for a year, HTML always fresh
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|webp|avif|jpg|jpeg|png|woff2?)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(html|xml|txt)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
