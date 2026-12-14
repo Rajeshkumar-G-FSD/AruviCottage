@@ -19,6 +19,7 @@ function structuredData() {
         description: seo.description,
         url: seo.siteUrl,
         image: `${seo.siteUrl}/images/optimized/${hero}-1600.webp`,
+        logo: `${seo.siteUrl}/images/aruvi-logo-round-512.png`,
         telephone: contact.phone,
         address: {
           '@type': 'PostalAddress',

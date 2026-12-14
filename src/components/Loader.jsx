@@ -14,7 +14,7 @@ export default function Loader() {
       <div className="text-center">
         <motion.div className="mx-auto w-fit" initial={{ opacity: 0, scale: 0.7, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}>
-          <Logo size={96} />
+          <Logo badge size={168} className="drop-shadow-2xl" />
         </motion.div>
         <motion.p className="mt-6 font-display text-4xl tracking-wide sm:text-5xl"
           initial={{ opacity: 0, letterSpacing: '0.4em' }} animate={{ opacity: 1, letterSpacing: '0.06em' }}

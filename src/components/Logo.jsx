@@ -1,15 +1,18 @@
+const BASE = import.meta.env.BASE_URL;
+
 /**
- * Aruvi Cottage mark: a shield with mountains and a falling stream
- * ("Aruvi" means waterfall in Tamil). Inherits the text colour.
+ * Aruvi Cottages round logo (the property's own artwork, public/images/).
+ * Small sizes use a 256px WebP; `badge` (large, e.g. the loader) uses the 512px PNG.
+ * The wide version is public/images/aruvi-logo-wide.png (dark green on transparent,
+ * for light backgrounds).
  */
-export default function Logo({ size = 40, className = '' }) {
+export default function Logo({ size = 40, badge = false, className = '' }) {
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
-      <path d="M8 6h32a2 2 0 0 1 2 2v16c0 10.5-7.6 17.4-17.3 21.6a1.8 1.8 0 0 1-1.4 0C13.6 41.4 6 34.5 6 24V8a2 2 0 0 1 2-2Z" fill="currentColor" />
-      <path d="M11 31 20 18l5 7 4-5 8 11" fill="none" stroke="#0f2a1d" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
-      <path d="M25 25c-.8 4 1.4 6.2.4 10.5M28.5 27c-.6 3.2 1.1 5-.1 8.5" fill="none" stroke="#b8975a" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="33" cy="13.5" r="2.6" fill="#b8975a" />
-    </svg>
+    <img
+      src={`${BASE}images/${badge || size > 128 ? 'aruvi-logo-round-512.png' : 'aruvi-logo-round-256.webp'}`}
+      width={size} height={size} alt="" aria-hidden="true" draggable="false"
+      className={`shrink-0 rounded-full ${className}`}
+    />
   );
 }
 
