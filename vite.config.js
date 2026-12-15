@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { property, location, seo, contact } from './src/data/siteConfig.js';
+import { property, location, seo, contact, stayOptions } from './src/data/siteConfig.js';
 import manifest from './src/data/imageManifest.json' with { type: 'json' };
 
 /** LodgingBusiness structured data built only from verified config values. */
@@ -11,7 +11,7 @@ function structuredData() {
   return {
     name: 'structured-data',
     transformIndexHtml(html) {
-      const hero = Object.keys(manifest).find((k) => manifest[k].folder === 'Aruvi FrontView');
+      const hero = 'aruvi-mountain-view-57';
       const data = {
         '@context': 'https://schema.org',
         '@type': 'LodgingBusiness',
@@ -30,6 +30,10 @@ function structuredData() {
           addressCountry: 'IN',
         },
         ...(location.lat && location.lng && { geo: { '@type': 'GeoCoordinates', latitude: location.lat, longitude: location.lng } }),
+        ...(() => {
+          const prices = stayOptions.map((o) => o.price).filter((p) => p != null);
+          return prices.length ? { priceRange: `₹${Math.min(...prices).toLocaleString('en-IN')} – ₹${Math.max(...prices).toLocaleString('en-IN')} per night` } : {};
+        })(),
         checkinTime: '12:00',
         checkoutTime: '11:00',
         petsAllowed: false,

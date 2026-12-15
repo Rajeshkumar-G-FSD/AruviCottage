@@ -81,6 +81,7 @@ export const chargedSuffix = (ages) => {
   const n = chargedChildren(ages);
   return n ? ` – ${n} charged (above ${FREE_CHILD_MAX_AGE} yrs)` : '';
 };
+export const TARIFF_NOTE = `Tariffs are per room, per night, without breakfast. Children above ${FREE_CHILD_MAX_AGE} years are chargeable.`;
 export const KIDS_NOTE = `Kids are children below ${ADULT_AGE} years; from ${ADULT_AGE} years they count as adults.`;
 
 /**
@@ -120,6 +121,7 @@ export function enquiryMessage(f) {
     `Children: ${kids}`,
     `Room Type: ${roomTypes[stayByKey(f.stay)?.type]?.plural ?? 'Any'}`,
     `Occupancy: ${stayByKey(f.stay) ? `${stayByKey(f.stay).guests} sharing (max ${occupancyText(stayByKey(f.stay))})` : 'Any'}`,
+    ...(stayByKey(f.stay)?.price ? [`Tariff: ${formatPrice(stayByKey(f.stay).price)} per room per night (without breakfast)`] : []),
     `Number of Rooms: ${f.rooms || 1}`,
     `Meals: ${f.meals?.length ? f.meals.join(', ') : 'None'}`,
     `Special Requests: ${f.requests?.trim() || 'None'}`,

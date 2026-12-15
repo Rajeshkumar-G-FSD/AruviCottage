@@ -10,10 +10,10 @@ import { defaultEnquiry, sharingSummary, tariff, roomImages, whatsappUrl } from 
 
 const ease = [0.22, 1, 0.36, 1];
 
-/** "From ₹2,500" once prices are set, otherwise "Tariff on request". */
+/** "From ₹2,500/night" once prices are set, otherwise "Tariff on request". */
 const fromPrice = (room) => {
   const prices = roomTypes[room.type].sharing.map((o) => o.price).filter((p) => p != null);
-  return prices.length ? `From ${tariff(Math.min(...prices))}` : 'Tariff on request';
+  return prices.length ? `From ${tariff(Math.min(...prices))}/night` : 'Tariff on request';
 };
 const photoSlide = {
   enter: (dir) => ({ x: dir >= 0 ? '100%' : '-100%' }),

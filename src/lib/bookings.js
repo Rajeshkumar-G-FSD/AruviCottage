@@ -34,17 +34,33 @@ export function bookingRecord(f, source) {
   };
 }
 
-/** Saves the enquiry; resolves to the new document id. */
+/**
+ * Saves the enquiry and, in the same write, its anonymous hold (room type,
+ * rooms, dates, status) so the availability calendar updates at once.
+ * Resolves to the new document id.
+ */
 export async function saveBooking(record) {
-  const [{ app, BOOKINGS }, { addDoc, collection, getFirestore, serverTimestamp }] = await Promise.all([
+  const [{ app, BOOKINGS, HOLDS }, { collection, doc, getFirestore, serverTimestamp, writeBatch }] = await Promise.all([
     import('./firebase.js'),
     import('firebase/firestore'),
   ]);
-  const save = addDoc(collection(getFirestore(app), BOOKINGS), { ...record, createdAt: serverTimestamp() });
+  const db = getFirestore(app);
+  const ref = doc(collection(db, BOOKINGS));
+  const batch = writeBatch(db);
+  batch.set(ref, { ...record, createdAt: serverTimestamp() });
+  const hold = holdFrom(record);
+  if (hold) batch.set(doc(db, HOLDS, ref.id), { ...hold, createdAt: serverTimestamp() });
   // Firestore retries forever when offline; give up after 15 s so the guest isn't left waiting.
   const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000));
-  const ref = await Promise.race([save, timeout]);
+  await Promise.race([batch.commit(), timeout]);
   return ref.id;
+}
+
+/** The public part of a booking used for availability (no personal details). */
+export function holdFrom(b) {
+  const type = (b.stay ?? '').split('-')[0];
+  if (!type || !b.checkIn || !b.checkOut) return null;
+  return { type, rooms: Number(b.rooms) || 1, checkIn: b.checkIn, checkOut: b.checkOut, status: b.status ?? 'new' };
 }
 
 /** Short reference shown to the guest and the admin, e.g. "AR-7K2Q9F". */

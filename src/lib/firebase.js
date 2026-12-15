@@ -25,3 +25,5 @@ export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 /** Firestore collection names. */
 export const BOOKINGS = 'bookings';
 export const ADMINS = 'admins';
+/** Public, anonymous copy of each booking's room type, rooms and dates (powers the availability calendar). */
+export const HOLDS = 'holds';

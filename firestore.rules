@@ -40,9 +40,32 @@ service cloud.firestore {
         && d.createdAt == request.time;
     }
 
+    // A hold may only be created together with its booking (same id, same
+    // room type, rooms and dates), in the same batched write.
+    function validHold(id, h) {
+      let b = getAfter(/databases/$(database)/documents/bookings/$(id)).data;
+      return h.keys().hasOnly(['type', 'rooms', 'checkIn', 'checkOut', 'status', 'createdAt'])
+        && b.stay.size() > 0
+        && h.type == b.stay.split('-')[0]
+        && h.rooms == b.rooms
+        && h.checkIn == b.checkIn
+        && h.checkOut == b.checkOut
+        && h.status == 'new'
+        && h.createdAt == request.time;
+    }
+
+    // Guests can only create bookings; only admins can read, change or delete them.
     match /bookings/{id} {
       allow create: if validBooking(request.resource.data);
       allow read, update, delete: if isAdmin();
+    }
+
+    // Availability: anonymous room type / rooms / dates / status of each booking
+    // (no name or phone). Anyone can read them so the calendar can hide sold-out dates.
+    match /holds/{id} {
+      allow read: if true;
+      allow create: if isAdmin() || validHold(id, request.resource.data);
+      allow update, delete: if isAdmin();
     }
 
     // Admin list: managed only from the Firebase console.

@@ -38,16 +38,18 @@ export default function Gallery({ number, limit, useUrl = false }) {
     const unique = keys.filter((k) => { const id = k.split('-').pop(); if (seen.has(id)) return false; seen.add(id); return true; });
     // Showcase order: exterior & views, then each room's main photo, then the rest
     const score = (k) => {
+      if (folderOf(k) === 'Aruvi Mountain View') return -2; // signature views of the property first
+      if (folderOf(k) === 'Aruvi Aerial View' || folderOf(k) === 'Aruvi Window View') return -1;
       const room = rooms.find((r) => r.folder === folderOf(k));
       if (!room) return 0;
       return k.endsWith(`-${room.cover}`) ? 1 : 2;
     };
     const sorted = [...unique].sort((a, b) => score(a) - score(b));
     // interleave views and rooms on "All" so the grid mixes both
-    const ordered = f?.folders ? sorted : sorted.filter((k) => score(k) === 0).flatMap((k, i, arr) => {
+    const ordered = f?.folders ? sorted : sorted.filter((k) => score(k) <= 0).flatMap((k, i, arr) => {
       const rooms1 = sorted.filter((x) => score(x) === 1);
       return rooms1[i] ? [k, rooms1[i]] : [k];
-    }).concat(sorted.filter((k) => score(k) === 1).slice(sorted.filter((k) => score(k) === 0).length), sorted.filter((k) => score(k) === 2));
+    }).concat(sorted.filter((k) => score(k) === 1).slice(sorted.filter((k) => score(k) <= 0).length), sorted.filter((k) => score(k) === 2));
     return limit ? ordered.slice(0, limit) : ordered;
   }, [filter, limit]);
 

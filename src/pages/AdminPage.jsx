@@ -4,11 +4,11 @@ import {
   ArrowLeft, BedDouble, CalendarCheck2, CalendarDays, Download, Inbox, KeyRound, Loader2, LogOut, Phone, Search, ShieldAlert, Trash2, Users, UtensilsCrossed,
 } from 'lucide-react';
 import { onAuthStateChanged, getAuth, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDoc, getFirestore, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getFirestore, limit, onSnapshot, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
 import Logo from '../components/Logo.jsx';
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx';
-import { ADMINS, app, BOOKINGS } from '../lib/firebase.js';
-import { BOOKING_STATUSES, bookingRef } from '../lib/bookings.js';
+import { ADMINS, app, BOOKINGS, HOLDS } from '../lib/firebase.js';
+import { BOOKING_STATUSES, bookingRef, holdFrom } from '../lib/bookings.js';
 import { ageLabel, chargedSuffix, fmtDate, todayISO } from '../data/helpers.js';
 import { property } from '../data/siteConfig.js';
 
@@ -176,10 +176,20 @@ function Dashboard({ user }) {
       .sort(upcomingOnly ? (a, b) => a.checkIn.localeCompare(b.checkIn) : () => 0);
   }, [bookings, status, upcomingOnly, q, today]);
 
-  const setBookingStatus = (b, s) => updateDoc(doc(db, BOOKINGS, b.id), { status: s, updatedAt: serverTimestamp() }).catch((e) => alert(`Could not update: ${e.message}`));
+  // The booking and its public hold change together, so "Cancelled" frees the dates in the calendar.
+  const setBookingStatus = (b, s) => {
+    const batch = writeBatch(db);
+    batch.update(doc(db, BOOKINGS, b.id), { status: s, updatedAt: serverTimestamp() });
+    const hold = holdFrom({ ...b, status: s });
+    if (hold) batch.set(doc(db, HOLDS, b.id), hold, { merge: true });
+    batch.commit().catch((e) => alert(`Could not update: ${e.message}`));
+  };
   const remove = (b) => {
-    if (window.confirm(`Delete the enquiry from ${b.name} (${bookingRef(b.id)})? This can’t be undone.`))
-      deleteDoc(doc(db, BOOKINGS, b.id)).catch((e) => alert(`Could not delete: ${e.message}`));
+    if (!window.confirm(`Delete the enquiry from ${b.name} (${bookingRef(b.id)})? This can’t be undone.`)) return;
+    const batch = writeBatch(db);
+    batch.delete(doc(db, BOOKINGS, b.id));
+    batch.delete(doc(db, HOLDS, b.id)); // frees the dates in the calendar
+    batch.commit().catch((e) => alert(`Could not delete: ${e.message}`));
   };
 
   const exportCsv = () => {

@@ -5,11 +5,13 @@ import { Check, Send, UtensilsCrossed } from 'lucide-react';
 import PhoneInput from './PhoneInput.jsx';
 import BookingConfirmModal from './BookingConfirmModal.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
+import DateRangeField from './RangeCalendar.jsx';
 import SectionHeading from './SectionHeading.jsx';
 import { mealOptions, requestOptions, rooms, roomTypes } from '../data/siteConfig.js';
 import { bookingRecord } from '../lib/bookings.js';
+import { firstShortage, freeOn, shortageMessage, useAvailability } from '../lib/availability.js';
 import {
-  ageLabel, chargedChildren, CHILD_AGES, CHILD_CHARGE_NOTE, chargedSuffix, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, isValidName, isValidPhone, KIDS_NOTE, occupancyError, occupancyText, phoneError, stayByKey, tariff, todayISO,
+  ageLabel, chargedChildren, CHILD_AGES, CHILD_CHARGE_NOTE, chargedSuffix, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, isValidName, isValidPhone, KIDS_NOTE, TARIFF_NOTE, occupancyError, occupancyText, phoneError, stayByKey, tariff, todayISO,
 } from '../data/helpers.js';
 
 const empty = { name: '', phone: '', country: DEFAULT_COUNTRY, checkIn: '', checkOut: '', adults: '2', children: '0', childAges: [], roomType: '', sharing: '', rooms: '1', meals: [], requestPicks: [], requests: '' };
@@ -17,8 +19,8 @@ const empty = { name: '', phone: '', country: DEFAULT_COUNTRY, checkIn: '', chec
 /** "valley-3" from the room type + occupancy dropdowns. */
 const stayKey = (f) => (f.roomType && f.sharing ? `${f.roomType}-${f.sharing}` : '');
 
-/** Validates the enquiry; returns { field: message }. */
-export function validateEnquiry(f) {
+/** Validates the enquiry; returns { field: message }. `usage` (room availability) is optional. */
+export function validateEnquiry(f, usage) {
   const e = {};
   if (!isValidName(f.name)) e.name = 'Please enter your name (letters only).';
   if (!isValidPhone(f.phone, f.country)) e.phone = phoneError(f.country);
@@ -34,6 +36,10 @@ export function validateEnquiry(f) {
   if (!e.adults && !e.children && !e.childAges && !e.roomType && !e.sharing) {
     const occ = occupancyError({ ...f, stay: stayKey(f) });
     if (occ) e.rooms = occ;
+  }
+  if (usage && f.roomType && f.checkIn && f.checkOut && !e.checkIn && !e.checkOut) {
+    const short = firstShortage(usage, f.roomType, f.checkIn, f.checkOut, Number(f.rooms) || 1);
+    if (short) e.checkIn = shortageMessage(short, roomTypes[f.roomType].label, fmtDate);
   }
   return e;
 }
@@ -56,6 +62,11 @@ export default function BookingForm({ number, roomId }) {
     if (r) setF((s) => (s.roomType === r.type ? s : { ...s, roomType: r.type, sharing: '' }));
   }, [params, roomId]);
 
+  // live room availability from Firebase: hides sold-out nights in the calendar
+  const { usage, ready } = useAvailability();
+  const need = Number(f.rooms) || 1;
+  const isBlocked = useMemo(() => (night) => (f.roomType ? freeOn(usage, f.roomType, night) < need : false), [usage, f.roomType, need]);
+
   const sharingOptions = useMemo(() => roomTypes[f.roomType]?.sharing ?? [], [f.roomType]);
   const set = (k) => (e) => {
     let v = e.target.value;
@@ -68,12 +79,13 @@ export default function BookingForm({ number, roomId }) {
       // one age box per child, keeping ages already picked
       ...(k === 'children' ? { childAges: Array.from({ length: Number(v) || 0 }, (_, i) => s.childAges[i] ?? '') } : {}),
     }));
-    if (errors[k] || (['adults', 'children', 'roomType', 'sharing', 'rooms'].includes(k) && errors.rooms)) setErrors((x) => ({ ...x, [k]: undefined, rooms: undefined, ...(k === 'roomType' ? { sharing: undefined } : {}) }));
+    if (errors[k] || (['adults', 'children', 'roomType', 'sharing', 'rooms'].includes(k) && (errors.rooms || errors.checkIn)))
+      setErrors((x) => ({ ...x, [k]: undefined, rooms: undefined, ...(k === 'roomType' ? { sharing: undefined } : {}), ...(['roomType', 'rooms'].includes(k) ? { checkIn: undefined } : {}) }));
   };
 
   const submit = (e) => {
     e.preventDefault();
-    const errs = validateEnquiry(f);
+    const errs = validateEnquiry(f, usage);
     setErrors(errs);
     if (Object.keys(errs).length) {
       document.getElementById(`bk-${Object.keys(errs)[0]}`)?.focus();
@@ -87,7 +99,7 @@ export default function BookingForm({ number, roomId }) {
       record: bookingRecord({ ...f, stay, dial: f.country.dial, requests }, 'form'),
       summary: [
         ['Name', f.name.trim()], ['Mobile', `${f.country.dial} ${f.phone}`], ['Dates', `${fmtDate(f.checkIn)} → ${fmtDate(f.checkOut)}`],
-        ['Guests', `${f.adults} adults · ${kids} children`], ['Room type', roomTypes[f.roomType].plural], ['Occupancy', `${f.sharing} sharing (max ${occupancyText(stayByKey(stay))})`], ['Rooms', f.rooms],
+        ['Guests', `${f.adults} adults · ${kids} children`], ['Room type', roomTypes[f.roomType].plural], ['Occupancy', `${f.sharing} sharing (max ${occupancyText(stayByKey(stay))})`], ['Tariff', `${tariff(stayByKey(stay).price)} / room / night`], ['Rooms', f.rooms],
         ['Meals', f.meals.length ? f.meals.join(', ') : 'None'],
       ],
     });
@@ -131,15 +143,35 @@ export default function BookingForm({ number, roomId }) {
             <Err k="phone" />
           </div>
           <div>
-            <label htmlFor="bk-checkIn" className="label">Check-in date *</label>
-            <input id="bk-checkIn" type="date" min={todayISO()} className={field('checkIn')} value={f.checkIn} onChange={set('checkIn')} aria-invalid={!!errors.checkIn} />
-            <Err k="checkIn" />
+            <label htmlFor="bk-roomType" className="label">Room type *</label>
+            <select id="bk-roomType" className={field('roomType')} value={f.roomType} onChange={set('roomType')} aria-invalid={!!errors.roomType}>
+              <option value="">Select room type</option>
+              {Object.values(roomTypes).map((t) => <option key={t.id} value={t.id}>{t.plural}</option>)}
+            </select>
+            <Err k="roomType" />
           </div>
           <div>
-            <label htmlFor="bk-checkOut" className="label">Check-out date *</label>
-            <input id="bk-checkOut" type="date" min={f.checkIn || todayISO()} className={field('checkOut')} value={f.checkOut} onChange={set('checkOut')} aria-invalid={!!errors.checkOut} />
-            <Err k="checkOut" />
+            <label htmlFor="bk-sharing" className="label">Occupancy *</label>
+            <select id="bk-sharing" className={field('sharing')} value={f.sharing} onChange={set('sharing')} disabled={!f.roomType} aria-invalid={!!errors.sharing}>
+              <option value="">{f.roomType ? 'Select occupancy' : 'Choose a room type first'}</option>
+              {sharingOptions.map((o) => <option key={o.guests} value={String(o.guests)}>{o.guests} sharing – max {occupancyText(o)} · {tariff(o.price)}</option>)}
+            </select>
+            <Err k="sharing" />
           </div>
+          <div>
+            <label htmlFor="bk-rooms" className="label">Number of rooms *</label>
+            <select id="bk-rooms" className={field('rooms')} value={f.rooms} onChange={set('rooms')} aria-invalid={!!errors.rooms}>
+              {Array.from({ length: rooms.length }, (_, i) => String(i + 1)).map((n) => <option key={n} value={n}>{n} room{n === '1' ? '' : 's'}</option>)}
+            </select>
+          </div>
+          <div className="self-end pb-1 sm:col-span-1">
+            <Err k="rooms" />
+            <p className="mt-1.5 text-xs text-charcoal/55">{KIDS_NOTE} Up to 2 kids per room.</p>
+            <p className="mt-1 text-xs font-medium text-forest-800">{TARIFF_NOTE}</p>
+          </div>
+          <DateRangeField checkIn={f.checkIn} checkOut={f.checkOut} isBlocked={isBlocked} loading={!ready} errors={errors}
+            disabledText={f.roomType ? '' : 'Choose a room type first'}
+            onChange={(v) => { setF((s) => ({ ...s, ...v })); setErrors((x) => ({ ...x, checkIn: undefined, checkOut: undefined })); }} />
           <div>
             <label htmlFor="bk-adults" className="label">Adults *</label>
             <input id="bk-adults" type="number" min="1" max="30" className={field('adults')} value={f.adults} onChange={set('adults')} />
@@ -174,32 +206,6 @@ export default function BookingForm({ number, roomId }) {
               </p>
             </fieldset>
           )}
-          <div>
-            <label htmlFor="bk-roomType" className="label">Room type *</label>
-            <select id="bk-roomType" className={field('roomType')} value={f.roomType} onChange={set('roomType')} aria-invalid={!!errors.roomType}>
-              <option value="">Select room type</option>
-              {Object.values(roomTypes).map((t) => <option key={t.id} value={t.id}>{t.plural}</option>)}
-            </select>
-            <Err k="roomType" />
-          </div>
-          <div>
-            <label htmlFor="bk-sharing" className="label">Occupancy *</label>
-            <select id="bk-sharing" className={field('sharing')} value={f.sharing} onChange={set('sharing')} disabled={!f.roomType} aria-invalid={!!errors.sharing}>
-              <option value="">{f.roomType ? 'Select occupancy' : 'Choose a room type first'}</option>
-              {sharingOptions.map((o) => <option key={o.guests} value={String(o.guests)}>{o.guests} sharing – max {occupancyText(o)} · {tariff(o.price)}</option>)}
-            </select>
-            <Err k="sharing" />
-          </div>
-          <div>
-            <label htmlFor="bk-rooms" className="label">Number of rooms *</label>
-            <select id="bk-rooms" className={field('rooms')} value={f.rooms} onChange={set('rooms')} aria-invalid={!!errors.rooms}>
-              {Array.from({ length: rooms.length }, (_, i) => String(i + 1)).map((n) => <option key={n} value={n}>{n} room{n === '1' ? '' : 's'}</option>)}
-            </select>
-          </div>
-          <div className="self-end pb-1 sm:col-span-1">
-            <Err k="rooms" />
-            <p className="mt-1.5 text-xs text-charcoal/55">{KIDS_NOTE} Up to 2 kids per room.</p>
-          </div>
           <fieldset className="sm:col-span-2">
             <legend className="label flex w-full items-center justify-between gap-3">
               <span>Meals (choose any)</span>

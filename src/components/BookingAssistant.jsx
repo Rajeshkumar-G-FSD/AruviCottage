@@ -5,6 +5,8 @@ import { Check, RotateCcw, Send, UtensilsCrossed, X } from 'lucide-react';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import Logo from './Logo.jsx';
 import PhoneInput from './PhoneInput.jsx';
+import { RangeCalendar } from './RangeCalendar.jsx';
+import { firstShortage, freeOn, shortageMessage, useAvailability } from '../lib/availability.js';
 import BookingConfirmModal from './BookingConfirmModal.jsx';
 import { bookingRecord, bookingRef } from '../lib/bookings.js';
 import useKeyboard from '../hooks/useKeyboard.js';
@@ -12,7 +14,7 @@ import { ASSISTANT_EVENT } from '../data/assistant.js';
 import { amenityGroups, contact, foodContact, foodMenu, mealOptions, property, requestOptions, rooms, roomTypes, stayOptions } from '../data/siteConfig.js';
 import {
   ageLabel, CHILD_AGES, CHILD_CHARGE_NOTE, chargedSuffix, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, fullAddress, isValidName, isValidPhone, KIDS_NOTE,
-  occupancyError, occupancyText, phoneError, stayByKey, tariff, todayISO, whatsappUrl,
+  occupancyError, occupancyText, phoneError, stayByKey, tariff, TARIFF_NOTE, todayISO, whatsappUrl,
 } from '../data/helpers.js';
 
 /*
@@ -22,7 +24,7 @@ import {
  * the enquiry is saved to Firebase for the admin dashboard.
  */
 
-const STEPS = ['name', 'phone', 'checkIn', 'checkOut', 'adults', 'children', 'childAges', 'roomType', 'sharing', 'rooms', 'meals', 'requests', 'review'];
+const STEPS = ['name', 'phone', 'roomType', 'sharing', 'dates', 'adults', 'children', 'childAges', 'rooms', 'meals', 'requests', 'review'];
 const MENU = ['Book a stay', 'Rooms & prices', 'Food menu', 'Facilities', 'Location', 'Check-in time', 'Talk to a person'];
 const MULTI = {
   meals: { options: mealOptions, none: 'No meals' },
@@ -30,18 +32,17 @@ const MULTI = {
 };
 const AGE_CHIPS = CHILD_AGES.map((a) => (a === '0' ? 'Under 1' : a));
 const typePrices = stayOptions.map((o) => `${o.label} (max ${occupancyText(o)}): ${tariff(o.price)}`).join('\n');
-const sharingChip = (o) => `${o.guests} sharing · max ${occupancyText(o)}`;
+const sharingChip = (o) => `${o.guests} sharing · ${tariff(o.price)} · max ${occupancyText(o)}`;
 
 const ask = {
   name: 'Lovely! What name should we make the enquiry under? (letters only)',
   phone: 'Thanks, {name}. Pick your country flag below, then type your mobile number without the country code.',
-  checkIn: 'Which date would you like to check in? (Check-in is from 12:00 PM)',
-  checkOut: 'And your check-out date? (Check-out is by 11:00 AM)',
+  dates: 'Pick your check-in date below — the check-out calendar opens right after. Crossed-out dates are fully booked. (Check-in from 12:00 PM, check-out by 11:00 AM.)',
   adults: 'How many adults will be staying?',
   children: `And how many children? (${CHILD_CHARGE_NOTE})`,
   childAges: `How old is child {n}? (${CHILD_CHARGE_NOTE})`,
   roomType: 'Which room type would you like?',
-  sharing: `What occupancy do you need? ${KIDS_NOTE}`,
+  sharing: `What occupancy do you need? ${KIDS_NOTE} Tariffs are per room, per night, without breakfast.`,
   rooms: 'How many rooms do you need?',
   meals: 'Would you like meals from our in-house kitchen? Pick as many as you like, then tap Continue.',
   requests: 'Any special requests? Pick as many as you like (you can also type your own), then tap Continue.',
@@ -52,7 +53,7 @@ function answer(text) {
   const t = text.toLowerCase();
   if (/(book|reserve|availability|available|stay|enquir)/.test(t)) return { start: true };
   if (/(price|tariff|rate|cost|charge|₹|\brs\b)/.test(t) && !/room/.test(t))
-    return { text: `Room tariffs per room per night:\n${typePrices}\n\n${KIDS_NOTE} The team will confirm availability and the tariff for your dates on WhatsApp.`, chips: ['Book a stay', 'Rooms & prices', 'Food menu'] };
+    return { text: `Room tariffs:\n${typePrices}\n\n${TARIFF_NOTE} The team will confirm availability for your dates on WhatsApp.`, chips: ['Book a stay', 'Rooms & prices', 'Food menu'] };
   if (/(menu|food|breakfast|lunch|dinner|snack|eat|meal|restaurant|order)/.test(t))
     return {
       text: `Our in-house kitchen serves:\n${foodMenu.sections.flatMap((s) => s.timings).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nFood takes ${foodMenu.prepTime} to prepare. For food orders call ${foodContact.phone}.`,
@@ -60,7 +61,7 @@ function answer(text) {
     };
   if (/(room|block|unit|family|deluxe|valley|sharing|occupan)/.test(t))
     return {
-      text: `We have 12 bedrooms:\n\nDeluxe Rooms — ${rooms.filter((r) => r.type === 'deluxe').map((r) => r.number).join(', ')} (2 or 3 sharing)\n\nValley View Rooms — ${rooms.filter((r) => r.type === 'valley').map((r) => r.number).join(', ')} (2, 3 or 4 sharing)\n\n${typePrices}\n\n${KIDS_NOTE}`,
+      text: `We have 12 bedrooms:\n\nDeluxe Rooms — ${rooms.filter((r) => r.type === 'deluxe').map((r) => r.number).join(', ')} (2 or 3 sharing)\n\nValley View Rooms — ${rooms.filter((r) => r.type === 'valley').map((r) => r.number).join(', ')} (2, 3 or 4 sharing)\n\n${typePrices}\n\n${TARIFF_NOTE} ${KIDS_NOTE}`,
       chips: ['Book a stay', 'Facilities'],
     };
   if (/(check.?in|check.?out|time|timing)/.test(t))
@@ -91,6 +92,7 @@ export default function BookingAssistant() {
   const [multiSel, setMultiSel] = useState([]);
   const [typing, setTyping] = useState(false);
   const [pending, setPending] = useState(null); // rules pop-up data
+  const { usage, ready } = useAvailability(open);
   const listRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -147,7 +149,7 @@ export default function BookingAssistant() {
         summary: [
           ['Name', d.name], ['Mobile', `${d.dial} ${d.phone}`], ['Check-in', fmtDate(d.checkIn)], ['Check-out', fmtDate(d.checkOut)],
           ['Adults', d.adults], ['Children', kids], ['Room type', roomTypes[o.type].plural],
-          ['Occupancy', `${o.guests} sharing (max ${occupancyText(o)})`], ['Rooms', d.rooms], ['Meals', d.meals?.length ? d.meals.join(', ') : 'None'], ['Requests', d.requests || 'None'],
+          ['Occupancy', `${o.guests} sharing (max ${occupancyText(o)})`], ['Tariff', `${tariff(o.price)} / room / night`], ['Rooms', d.rooms], ['Meals', d.meals?.length ? d.meals.join(', ') : 'None'], ['Requests', d.requests || 'None'],
         ],
         send: true,
       }));
@@ -157,7 +159,7 @@ export default function BookingAssistant() {
     if (MULTI[s]) setMultiSel([]);
     const text = ask[s].replace('{name}', d.name?.split(' ')[0] ?? '').replace('{n}', (d.childAges?.length ?? 0) + 1);
     say(bot(text, {
-      chips, date: s === 'checkIn' || s === 'checkOut',
+      chips, calendar: s === 'dates',
       multi: MULTI[s] ? s : null, route: s === 'meals' ? { to: '/menu', label: 'View the food menu with photos' } : undefined,
     }));
   };
@@ -178,8 +180,16 @@ export default function BookingAssistant() {
     switch (s) {
       case 'name': if (!isValidName(cleanName(v))) return 'Please enter your name (letters only).'; d.name = cleanName(v); break;
       case 'phone': { const p = v.replace(/\D/g, ''); if (!isValidPhone(p, country)) return phoneError(country); d.phone = p; d.dial = country.dial; break; }
-      case 'checkIn': if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Please pick a date.'; if (v < todayISO()) return 'Check-in can’t be in the past.'; d.checkIn = v; if (d.checkOut && d.checkOut <= v) delete d.checkOut; break;
-      case 'checkOut': if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Please pick a date.'; if (v <= d.checkIn) return 'Check-out must be after check-in.'; d.checkOut = v; break;
+      case 'dates': {
+        const [a, b] = v.split('|');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(a ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(b ?? '')) return 'Please pick your dates in the calendar.';
+        if (a < todayISO()) return 'Check-in can’t be in the past.';
+        if (b <= a) return 'Check-out must be after check-in.';
+        const short = firstShortage(usage, d.type, a, b, 1);
+        if (short) return shortageMessage(short, roomTypes[d.type].label, fmtDate);
+        d.checkIn = a; d.checkOut = b;
+        break;
+      }
       case 'adults': if (!/^\d+$/.test(v) || +v < 1 || +v > 50) return 'Please enter a number of adults (at least 1).'; d.adults = v; break;
       case 'children': if (!/^\d+$/.test(v) || +v > 20) return 'Please enter a number (0 if none).'; d.children = String(+v); d.childAges = []; break;
       case 'childAges': { const a = /^under/i.test(v) ? 0 : /^\d+$/.test(v) ? +v : NaN; if (!(a >= 0 && a <= 17)) return 'Please tap an age (0–17 years).'; d.childAges = [...(d.childAges ?? []), String(a)]; break; }
@@ -200,6 +210,8 @@ export default function BookingAssistant() {
         if (!/^\d+$/.test(v) || +v < 1 || +v > rooms.length) return `Please enter a number of rooms (1–${rooms.length}).`;
         const err = occupancyError({ ...d, rooms: v });
         if (err) return err;
+        const short = firstShortage(usage, d.type, d.checkIn, d.checkOut, +v);
+        if (short) return shortageMessage(short, roomTypes[d.type].label, fmtDate);
         d.rooms = String(+v);
         break;
       }
@@ -220,11 +232,11 @@ export default function BookingAssistant() {
 
   const handle = (text, shown = text) => {
     if (!text.trim()) return;
-    setMsgs((m) => [...m.map((x) => ({ ...x, chips: undefined, date: false, multi: null })), me(shown)]);
+    setMsgs((m) => [...m.map((x) => ({ ...x, chips: undefined, calendar: false, multi: null })), me(shown)]);
     setInput('');
     if (step && step !== 'review') {
       const err = take(step, text);
-      if (err) say(bot(err, { date: step === 'checkIn' || step === 'checkOut', chips: chipsFor(step, data) }), 350);
+      if (err) say(bot(err, { calendar: step === 'dates', chips: chipsFor(step, data) }), 350);
       return;
     }
     const a = answer(text);
@@ -247,7 +259,7 @@ export default function BookingAssistant() {
     say(bot(`WhatsApp is open with your enquiry — just tap send.${id ? ` Your reference is ${bookingRef(id)}.` : ''} Anything else I can help with?`, { chips: ['Rooms', 'Location', 'Facilities'] }), 400);
   };
 
-  const isDate = step === 'checkIn' || step === 'checkOut';
+  const isDate = step === 'dates';
   const toggleMulti = (key, o) => setMultiSel((x) => (x.includes(o) ? x.filter((y) => y !== o) : MULTI[key].options.filter((y) => y === o || x.includes(y))));
 
   return (
@@ -289,6 +301,10 @@ export default function BookingAssistant() {
                     </Link>
                   )}
                 </div>
+                {m.calendar && (
+                  <ChatDates type={data.type} usage={usage} ready={ready}
+                    onDone={(a, b) => handle(`${a}|${b}`, `${fmtDate(a)} → ${fmtDate(b)}`)} />
+                )}
                 {m.multi && (
                   <div className="mt-2 w-full max-w-[95%]">
                     <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={m.multi === 'meals' ? 'Meals' : 'Special requests'}>
@@ -330,18 +346,19 @@ export default function BookingAssistant() {
             )}
           </div>
 
-          <form className="flex gap-2 border-t border-forest-900/10 bg-white p-3" onSubmit={(e) => { e.preventDefault(); if (step === 'requests' && multiSel.length && input.trim()) { const t = [...multiSel, input.trim()].join(', '); handle(t); return; } handle(input, isDate ? fmtDate(input) : step === 'phone' ? `${country.dial} ${input}` : input); }}>
+          <form className="flex gap-2 border-t border-forest-900/10 bg-white p-3" onSubmit={(e) => { e.preventDefault(); if (step === 'requests' && multiSel.length && input.trim()) { const t = [...multiSel, input.trim()].join(', '); handle(t); return; } if (isDate) return; handle(input, step === 'phone' ? `${country.dial} ${input}` : input); }}>
             {step === 'phone' ? (
               <PhoneInput ref={inputRef} compact country={country} onCountry={setCountry} value={input} onChange={setInput} className="min-w-0 flex-1" aria-label="Mobile number" />
             ) : (
               <input
                 ref={inputRef}
-                type={isDate ? 'date' : step === 'adults' || step === 'children' || step === 'childAges' || step === 'rooms' ? 'number' : 'text'}
-                min={isDate ? (step === 'checkOut' && data.checkIn ? data.checkIn : todayISO()) : step === 'childAges' ? 0 : undefined}
+                disabled={isDate}
+                type={step === 'adults' || step === 'children' || step === 'childAges' || step === 'rooms' ? 'number' : 'text'}
+                min={step === 'childAges' ? 0 : undefined}
                 max={step === 'childAges' ? 17 : undefined}
                 value={input}
                 onChange={(e) => setInput(step === 'name' ? cleanName(e.target.value) : e.target.value)}
-                placeholder={step === 'name' ? 'Your name (letters only)' : step === 'childAges' ? 'Age in years' : step ? 'Type your answer…' : 'Ask about rooms, food, location…'}
+                placeholder={isDate ? 'Pick your dates in the calendar above' : step === 'name' ? 'Your name (letters only)' : step === 'childAges' ? 'Age in years' : step ? 'Type your answer…' : 'Ask about rooms, food, location…'}
                 autoComplete={step === 'name' ? 'name' : 'off'}
                 className="field flex-1 !rounded-full !py-2.5"
                 aria-label="Your message"
@@ -355,5 +372,21 @@ export default function BookingAssistant() {
       )}
     </AnimatePresence>
     </>
+  );
+}
+
+/** Inline calendar in the chat: check-in, then check-out opens automatically, then the dates are sent. */
+function ChatDates({ type, usage, ready, onDone }) {
+  const [checkIn, setCheckIn] = useState('');
+  const isBlocked = useCallback((night) => (type ? freeOn(usage, type, night) < 1 : false), [usage, type]);
+  return (
+    <div className="mt-2 w-full max-w-[95%] rounded-2xl bg-white p-3 shadow-sm ring-1 ring-forest-900/10">
+      <p className="mb-2 flex items-center justify-between text-xs font-semibold text-forest-900">
+        <span>{checkIn ? `Check-in ${fmtDate(checkIn)} · now pick check-out` : 'Pick check-in'}</span>
+        {checkIn && <button type="button" onClick={() => setCheckIn('')} className="font-medium text-forest-700 underline">Change</button>}
+      </p>
+      <RangeCalendar key={checkIn ? 'out' : 'in'} checkIn={checkIn} checkOut="" phase={checkIn ? 'out' : 'in'} isBlocked={isBlocked} loading={!ready}
+        onPick={(d) => (checkIn ? onDone(checkIn, d) : setCheckIn(d))} />
+    </div>
   );
 }

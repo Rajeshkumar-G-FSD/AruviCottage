@@ -59,7 +59,7 @@ export default function RoomsSection({ number, limit, useUrl = false }) {
             <Link to="/rooms" className="btn-outline">See all 12 rooms</Link>
           </div>
         )}
-        <p className="mt-8 text-center text-xs text-charcoal/50">Tariff, bed configuration and occupancy are shared on enquiry.</p>
+        <p className="mt-8 text-center text-xs text-charcoal/50">Tariffs are per room, per night, without breakfast. Children above 8 years are chargeable. Bed configuration and availability are confirmed on enquiry.</p>
       </div>
 
       <Lightbox images={images} index={gallery?.index ?? null} onClose={() => setGallery(null)}

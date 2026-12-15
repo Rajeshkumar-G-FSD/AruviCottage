@@ -143,6 +143,18 @@
     ],
     "lqip": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADwAwCdASoYAA4APu1kq04ppaQiMAgBMB2JZACsABUMquAPLpuiJyWAAP5UUF+240FTU6Ly6oWCIwi6NasZZBIiHauO6AvXter2yAEIv8FyKQJBjYFv1gz6D7NsSfMO8RzQUfKjXwwAAA=="
   },
+  "aruvi-aerial-view-59": {
+    "folder": "Aruvi Aerial View",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1672
+    ],
+    "lqip": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAwCdASoYAA4APu1krU6ppaSiMAgBMB2JZACdMoADTdaWxwrEFAAA/Iu41O8LpaW6tSCcGbtvrzLVJS5aGLP75v5jjRLe4seAAA=="
+  },
   "aruvi-back-view-12": {
     "folder": "Aruvi Back View",
     "width": 1672,
@@ -215,6 +227,29 @@
     ],
     "lqip": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADQAwCdASoYAA4APu1kqk4ppaQiMAgBMB2JaACw7Glahef4X5LnRMAA/uhgVmG6zLj14cb8aRyOjx1IGX6uooeMaT2yghr5aKiY1mZmD9mbOZdw2Bj6d154M0NfGzREf20GY4T+irLAAA=="
   },
+  "aruvi-mountain-view-37": {
+    "folder": "Aruvi Mountain View",
+    "width": 1524,
+    "height": 936,
+    "widths": [
+      480,
+      960,
+      1524
+    ],
+    "lqip": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAQBACdASoYAA8APu1iqU2ppaOiMAgBMB2JagC06CIg4CCrFobFzcOMwAD+W/invkJQf+dO0kDW5GpxcnISjHXn+w8sm1Lh4i01BpAabzaWbc2oZ37ZUlM4l139uAEcbOM+o05HMV2hbE1QAAA="
+  },
+  "aruvi-mountain-view-57": {
+    "folder": "Aruvi Mountain View",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1672
+    ],
+    "lqip": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAACQAwCdASoYAA4APu1iqk4ppaQiMAgBMB2JbACdLwABVyOybVaAAP7QEAvs5axsWPycQXNogNm3Ksvq7R2YnPgMy4s2eMEuLK+liXIXXmu1EmTdrkAAAA=="
+  },
   "aruvi-nightview-11": {
     "folder": "Aruvi Nightview",
     "width": 1672,
@@ -274,6 +309,18 @@
       1672
     ],
     "lqip": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAADwAwCdASoYAA4APu1kqU2ppaQiMAgBMB2JYgC1B8ADAb7Olb8Oeu5AAPzyMSvR4vnAfBcANhJ1ngG1AQ4QqxRpFb472S87YKgngHpyK5meHGPw8QU3pOjpP6yooAAA"
+  },
+  "aruvi-window-view-58": {
+    "folder": "Aruvi Window View",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1672
+    ],
+    "lqip": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAAAQBACdASoYAA4APu1orU6ppiSiMAgBMB2JaACdMoACbM2xRX3NUBSxAAD+0DoRu4gaY4vLHVOrrTvMf3fGiFvxn/EKz+OcCuGAcjSwwTOezvnOZWlRex8osFUe9Y0S+AA0EAmCavTtrfWMfAAAAA=="
   },
   "bblock-delex-room-b1-kitchen-24": {
     "folder": "BBlock/Delex Room B1 Kitchen",

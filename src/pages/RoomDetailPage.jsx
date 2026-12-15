@@ -11,7 +11,7 @@ import useSwipe from '../hooks/useSwipe.js';
 import usePageMeta from '../hooks/usePageMeta.js';
 import { openAssistant } from '../data/assistant.js';
 import { property, rooms, roomTitle, roomTypes, stayOptions } from '../data/siteConfig.js';
-import { defaultEnquiry, KIDS_NOTE, occupancyText, roomById, roomImages, sharingSummary, tariff, whatsappUrl } from '../data/helpers.js';
+import { defaultEnquiry, KIDS_NOTE, occupancyText, TARIFF_NOTE, roomById, roomImages, sharingSummary, tariff, whatsappUrl } from '../data/helpers.js';
 import { photoAlt } from '../components/Gallery.jsx';
 
 const ease = [0.22, 1, 0.36, 1];
@@ -121,7 +121,8 @@ export default function RoomDetailPage() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-4 text-sm text-charcoal/55">{KIDS_NOTE} Bed configuration and availability for your dates are confirmed on enquiry.</p>
+            <p className="mt-4 text-sm font-medium text-forest-800">{TARIFF_NOTE}</p>
+            <p className="mt-1.5 text-sm text-charcoal/55">{KIDS_NOTE} Bed configuration and availability for your dates are confirmed on enquiry.</p>
           </div>
           <div className="lg:col-span-2">
             <div className="grid grid-cols-2 gap-3">

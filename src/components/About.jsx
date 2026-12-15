@@ -30,7 +30,7 @@ export default function About({ number, full = false }) {
       <div className="container-x grid items-center gap-16 lg:grid-cols-2 lg:gap-20">
         <div className="relative order-2 h-[460px] sm:h-[580px] lg:order-1">
           <motion.div style={{ y: y1 }} className="absolute top-0 left-0 h-[78%] w-[80%] overflow-hidden rounded-[2rem] shadow-2xl shadow-forest-950/20">
-            <Picture reveal name={folderCover('Aruvi Back View', '12')} alt="Aruvi Cottages on the hillside in Coonoor"
+            <Picture reveal name={folderCover('Aruvi Mountain View', '57')} alt="Aruvi Cottages on the hillside above the tea gardens in Coonoor"
               sizes="(min-width:1024px) 40vw, 80vw" className="contents" imgClassName="h-full w-full object-cover" />
           </motion.div>
           <motion.div style={{ y: y2 }} className="absolute right-0 bottom-0 h-[50%] w-[52%] overflow-hidden rounded-[1.5rem] border-[6px] border-ivory shadow-xl">

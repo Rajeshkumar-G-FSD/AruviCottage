@@ -83,22 +83,23 @@ export const FREE_CHILD_MAX_AGE = 8;
 /**
  * Every room is a Deluxe Room or a Valley View Room, booked as 2, 3 or 4 sharing.
  * adults / kids = maximum occupancy of one room at that sharing (kids = below 12 years).
- * price: tariff in ₹ per room per night; null shows "On request" until the property confirms it.
+ * price: tariff in ₹ per room per night, without breakfast (confirmed by the property, Dec 2026);
+ * null would show "On request".
  */
 export const roomTypes = {
   deluxe: {
     id: 'deluxe', label: 'Deluxe Room', plural: 'Deluxe Rooms',
     sharing: [
-      { guests: 2, adults: 2, kids: 2, price: null },
-      { guests: 3, adults: 3, kids: 2, price: null },
+      { guests: 2, adults: 2, kids: 2, price: 2500 },
+      { guests: 3, adults: 3, kids: 2, price: 3000 },
     ],
   },
   valley: {
     id: 'valley', label: 'Valley View Room', plural: 'Valley View Rooms',
     sharing: [
-      { guests: 2, adults: 2, kids: 2, price: null },
-      { guests: 3, adults: 3, kids: 2, price: null },
-      { guests: 4, adults: 4, kids: 2, price: null },
+      { guests: 2, adults: 2, kids: 2, price: 3000 },
+      { guests: 3, adults: 3, kids: 2, price: 3500 },
+      { guests: 4, adults: 4, kids: 2, price: 4000 },
     ],
   },
 };
@@ -144,6 +145,10 @@ export const roomFilters = [
 
 /* ── Hero circles (right-hand wheel) ──────────────────────────────────────── */
 export const heroSlides = [
+  { id: 'teagarden', name: 'Tea Garden View', type: 'Aruvi Cottages above the tea estates', folder: 'Aruvi Mountain View', cover: '57', link: '/gallery?filter=mountain' },
+  { id: 'window', name: 'Window View', type: 'Misty peaks from your room', folder: 'Aruvi Window View', cover: '58', link: '/rooms?filter=valley' },
+  { id: 'aerial', name: 'Aerial View', type: 'Coonoor hills from above', folder: 'Aruvi Aerial View', cover: '59', link: '/attractions' },
+  { id: 'mountain', name: 'Mountain View', type: 'Aruvi Cottages amid the Nilgiris', folder: 'Aruvi Mountain View', cover: '37', link: '/gallery?filter=exterior' },
   { id: 'front', name: 'Front View', type: 'Aruvi Cottages, Coonoor', folder: 'Aruvi FrontView', cover: '16', link: '/about' },
   { id: 'deluxe', name: 'Deluxe Rooms', type: '2 & 3 sharing', folder: 'ABlock/Delex Room A4', cover: '2', link: '/rooms?filter=deluxe' },
   { id: 'valley', name: 'Valley View Rooms', type: '2, 3 & 4 sharing', folder: 'BBlock/valley View B4', cover: '30', link: '/rooms?filter=valley' },
@@ -203,6 +208,7 @@ export const houseRules = [
   'Every adult guest must show a valid government photo ID (Aadhaar, passport, driving licence or voter ID) at check-in.',
   'Pets are not allowed.',
   'Children above 8 years are charged.',
+  'Room tariffs are per room, per night, and do not include breakfast.',
   'This is an enquiry, not an instant booking. Your stay is confirmed only after our team replies on WhatsApp with availability and the final tariff.',
   'Please keep noise low in the evenings out of respect for other guests and the neighbourhood.',
   'Guests are responsible for any damage to the rooms or property during their stay.',
@@ -212,10 +218,10 @@ export const houseRules = [
 /* ── Experiences ──────────────────────────────────────────────────────────── */
 export const experiences = [
   { id: 'campfire', title: 'Campfire Nights', text: 'Gather around the bonfire pit on the deck as the hills fade into the night sky.', folder: 'Campfire', cover: '36' },
-  { id: 'mornings', title: 'Mountain Mornings', text: 'Step out to sunlit ridges, tea slopes and fresh Nilgiri air.', folder: 'Aruvi BalconyView', cover: '13' },
+  { id: 'mornings', title: 'Mountain Mornings', text: 'Wake up to clouds drifting over forested peaks, right outside your window.', folder: 'Aruvi Window View', cover: '58' },
   { id: 'balcony', title: 'Balcony Views', text: 'Slow evenings looking across forested peaks from the terrace.', folder: 'parking view', cover: '14' },
   { id: 'dining', title: 'Dining Experiences', text: 'Meals and evening tea at tables that face the valley.', folder: 'Aruvi Dining', cover: '15' },
-  { id: 'walks', title: 'Nature Walks', text: 'Wander the green hillside and the tree-lined paths around the cottages.', folder: 'Aruvi Back View', cover: '12' },
+  { id: 'walks', title: 'Nature Walks', text: 'Wander the green hillside, tea gardens and tree-lined paths around the cottages.', folder: 'Aruvi Mountain View', cover: '57' },
   { id: 'family', title: 'Family Gatherings', text: 'Rooms for families and groups, and a fire-lit courtyard made for long conversations.', folder: 'Aruvi Nightview', cover: '20' },
   { id: 'evenings', title: 'Peaceful Evening Views', text: 'Warm lights come on across the cottages as the valley goes quiet.', folder: 'Aruvi Nightview', cover: '19' },
 ];
@@ -283,17 +289,23 @@ export const galleryFilters = [
   { id: 'valley', label: 'Valley View Rooms', folders: rooms.filter((r) => r.type === 'valley').map((r) => r.folder) },
   { id: 'front', label: 'Front View', folders: ['Aruvi FrontView'] },
   { id: 'balcony', label: 'Balcony View', folders: ['Aruvi BalconyView'] },
+  { id: 'window', label: 'Window View', folders: ['Aruvi Window View'] },
   { id: 'dining', label: 'Dining', folders: ['Aruvi Dining'] },
   { id: 'night', label: 'Night View', folders: ['Aruvi Nightview'] },
   { id: 'campfire', label: 'Campfire', folders: ['Campfire'] },
-  { id: 'exterior', label: 'Exterior', folders: ['Aruvi FrontView', 'Aruvi Back View', 'Aruvi Sideview', 'parking view'] },
+  { id: 'mountain', label: 'Mountain View', folders: ['Aruvi Mountain View'] },
+  { id: 'aerial', label: 'Aerial View', folders: ['Aruvi Aerial View'] },
+  { id: 'exterior', label: 'Exterior', folders: ['Aruvi Mountain View', 'Aruvi Aerial View', 'Aruvi FrontView', 'Aruvi Back View', 'Aruvi Sideview', 'parking view'] },
 ];
 
 /** Readable labels for photo folders (spelling corrected for display only). */
 export const folderLabels = {
+  'Aruvi Mountain View': 'Mountain View',
+  'Aruvi Aerial View': 'Aerial View',
   'Aruvi FrontView': 'Front View',
   'Aruvi Back View': 'Back View',
   'Aruvi BalconyView': 'Balcony View',
+  'Aruvi Window View': 'Window View',
   'Aruvi Dining': 'Dining',
   'Aruvi Nightview': 'Night View',
   'Aruvi Sideview': 'Side View',
