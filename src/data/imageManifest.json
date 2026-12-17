@@ -227,6 +227,18 @@
     ],
     "lqip": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADQAwCdASoYAA4APu1kqk4ppaQiMAgBMB2JaACw7Glahef4X5LnRMAA/uhgVmG6zLj14cb8aRyOjx1IGX6uooeMaT2yghr5aKiY1mZmD9mbOZdw2Bj6d154M0NfGzREf20GY4T+irLAAA=="
   },
+  "aruvi-kitchen-69": {
+    "folder": "Aruvi Kitchen",
+    "width": 1671,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1671
+    ],
+    "lqip": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAADwAwCdASoYAA4APu1iqk2ppaQiMAgBMB2JYwCw7BXnt0BoU6MWOcIAAPZmrDLMOExKMJL98BGiVbuGWB1n1j0fQBGu2A/QCWLUz6ToBo7t8/SFZru5HkgDiqZm7RA+7IAAAA=="
+  },
   "aruvi-mountain-view-37": {
     "folder": "Aruvi Mountain View",
     "width": 1524,
@@ -309,6 +321,42 @@
       1672
     ],
     "lqip": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAADwAwCdASoYAA4APu1kqU2ppaQiMAgBMB2JYgC1B8ADAb7Olb8Oeu5AAPzyMSvR4vnAfBcANhJ1ngG1AQ4QqxRpFb472S87YKgngHpyK5meHGPw8QU3pOjpP6yooAAA"
+  },
+  "aruvi-valley-view-62": {
+    "folder": "Aruvi Valley View",
+    "width": 1671,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1671
+    ],
+    "lqip": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAABwAwCdASoYAA4APu1iqk2ppaQiMAgBMB2JQBOgBDqcFDv7KoAA/rH1U8xI0bvhGNOXNsTnZEjh4NJXPOH05HDr9K3UehfoZjnpGQ1bs3WspoB/9EAAAA=="
+  },
+  "aruvi-valley-view-64": {
+    "folder": "Aruvi Valley View",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1672
+    ],
+    "lqip": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADQAwCdASoYAA4APu1krU6ppaSiMAgBMB2JQBOgBDqkNuSpRt8o9gAA/sS7bdq1CHrILqpBzAeRqKc/FDzMLJNO40Mz5bPgE1KWc1kcxD7isIBWl3McAA=="
+  },
+  "aruvi-valley-view-68": {
+    "folder": "Aruvi Valley View",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1672
+    ],
+    "lqip": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAACwAwCdASoYAA4APu1kq04ppaQiMAgBMB2JQBOgBDrPN6Jnt/uXAAD+30Po0H0hDvtG0m6X/NkFE1ynPR6HsldAxO0mG9vt5/YsyAAA"
   },
   "aruvi-window-view-58": {
     "folder": "Aruvi Window View",
@@ -764,6 +812,30 @@
     ],
     "lqip": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADwAwCdASoYABAAPu1kqk4ppaQiMAgBMB2JYgCdACHKIoRObe8GdvSAAP5mtgKZKBfgpgME0U2xDAXjsLYUNMqAb3Y/V8sVuJnLiCODo7E8ilMcxuU8bBUAAAA="
   },
+  "driver-stay-60": {
+    "folder": "Driver Stay",
+    "width": 1671,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1671
+    ],
+    "lqip": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAQBACdASoYAA4APu1oqk6ppiQiMAgBMB2JYgCdMoAC6oisFxi7UztRSADLPqZWAs7OC5spF9iqu2nCSXAb4RbNxj3aXm3Dp9WrXiOGMCXPHqKzer2yR4PM+6cgBjPwAAA="
+  },
+  "driver-stay-61": {
+    "folder": "Driver Stay",
+    "width": 1671,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1671
+    ],
+    "lqip": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAACQAgCdASoYAA4AA4BaJYgCdACUgTk4gKLPNYUzQAD+tjhMsKpUOYrJURbBxO9iWDv0Ho8BiNg/Yll3mzWlwS9zMbbCZO/cmNaxAAME1k1dUnAeEm1GNwAA"
+  },
   "menu-aloo-paratha": {
     "folder": "Menu",
     "width": 1280,
@@ -1083,5 +1155,53 @@
       1672
     ],
     "lqip": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAQBACdASoYAA4APu1orU6ppiSiMAgBMB2JYgCdACG5VlJ40XhlA0b+uAD+1KuwuCpSdurq1FCuMcFFWr2rrZEuVJGGcAlRguGCtPWFmm01Kwwgjz86c3PJ4PqLg2g0AAA="
+  },
+  "valley-view-windows-63": {
+    "folder": "Valley View Windows",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1672
+    ],
+    "lqip": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADQAwCdASoYAA4APu1iqk2ppaQiMAgBMB2JYgCdABitR7duK+x8fwAA/kQg7xZ9sRBMxU5QccT/kzrZvMPmoDsRf9xxqX/ain1SKlJMV0hi3PlxsOVCke2dQAA="
+  },
+  "valley-view-windows-65": {
+    "folder": "Valley View Windows",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1672
+    ],
+    "lqip": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAQBACdASoYAA4APu1kqU2ppaQiMAgBMB2JQBWAA6eQfbCwUwt20tluwAD8XcNE4Mdm+Sm9votx6QrxDIfKiiJw0kourpHO1hqO3P4C9hVaBAzyXYC+QgorW/8PoAAA"
+  },
+  "valley-view-windows-66": {
+    "folder": "Valley View Windows",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1672
+    ],
+    "lqip": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADQAwCdASoYAA4APu1kqk4ppaQiMAgBMB2JZgCdABjdNgZv8Qhic4AA/hiGVrZBLcJ2oWz+ELiHQwOuEMBQcUVuhoBPMIRxgj0G6BgRI4g2rYW5J3fgAA=="
+  },
+  "valley-view-windows-67": {
+    "folder": "Valley View Windows",
+    "width": 1672,
+    "height": 941,
+    "widths": [
+      480,
+      960,
+      1600,
+      1672
+    ],
+    "lqip": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAADwAwCdASoYAA4APu1kqU2ppaQiMAgBMB2JYwCdABapP4Yb9SrG0UIkAP4noU8WezMCZz3sgiHO4MttR8eQ9HnOa2gmGWTzzE7xI1k3HXsC35/uyNeptuFtKoalMNnUAAA="
   }
 }

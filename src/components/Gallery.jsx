@@ -39,7 +39,7 @@ export default function Gallery({ number, limit, useUrl = false }) {
     // Showcase order: exterior & views, then each room's main photo, then the rest
     const score = (k) => {
       if (folderOf(k) === 'Aruvi Mountain View') return -2; // signature views of the property first
-      if (folderOf(k) === 'Aruvi Aerial View' || folderOf(k) === 'Aruvi Window View') return -1;
+      if (['Aruvi Aerial View', 'Aruvi Window View', 'Aruvi Valley View', 'Valley View Windows'].includes(folderOf(k))) return -1;
       const room = rooms.find((r) => r.folder === folderOf(k));
       if (!room) return 0;
       return k.endsWith(`-${room.cover}`) ? 1 : 2;
