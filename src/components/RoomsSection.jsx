@@ -4,8 +4,8 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import RoomCard from './RoomCard.jsx';
 import Lightbox from './Lightbox.jsx';
 import SectionHeading from './SectionHeading.jsx';
-import { roomFilters, rooms, roomTitle } from '../data/siteConfig.js';
-import { roomImages } from '../data/helpers.js';
+import { roomFilters, roomTypes } from '../data/siteConfig.js';
+import { roomCategories, roomImages } from '../data/helpers.js';
 
 /** Accommodation grid with animated block / category filtering. */
 export default function RoomsSection({ number, limit, useUrl = false }) {
@@ -17,11 +17,11 @@ export default function RoomsSection({ number, limit, useUrl = false }) {
 
   const list = useMemo(() => {
     const f = roomFilters.find((x) => x.id === filter) ?? roomFilters[0];
-    const all = rooms.filter(f.test);
+    const all = roomCategories.filter(f.test);
     return limit ? all.slice(0, limit) : all;
   }, [filter, limit]);
 
-  const images = gallery ? roomImages(gallery.room).map((image, k) => ({ image, alt: `Room ${gallery.room.number}, ${roomTitle(gallery.room)} – photo ${k + 1}` })) : [];
+  const images = gallery ? roomImages(gallery.room).map((image, k) => ({ image, alt: `${roomTypes[gallery.room.type].plural} – photo ${k + 1}` })) : [];
 
   return (
     <section id="rooms" className="section-y overflow-x-clip bg-forest-50/60">
@@ -42,7 +42,7 @@ export default function RoomsSection({ number, limit, useUrl = false }) {
             ))}
           </div>
 
-          <motion.div layout className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          <motion.div layout className="mx-auto grid max-w-5xl gap-7 md:grid-cols-2">
             <AnimatePresence mode="popLayout">
               {list.map((room, i) => (
                 <motion.div key={room.id} layout initial={{ opacity: 0, y: 40, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -56,7 +56,7 @@ export default function RoomsSection({ number, limit, useUrl = false }) {
 
         {limit && (
           <div className="mt-12 text-center">
-            <Link to="/rooms" className="btn-outline">See all 12 rooms</Link>
+            <Link to="/rooms" className="btn-outline">View all rooms</Link>
           </div>
         )}
         <p className="mt-8 text-center text-xs text-charcoal/50">Tariffs are per room, per night, without breakfast. Children above 8 years are chargeable. Bed configuration and availability are confirmed on enquiry.</p>

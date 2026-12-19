@@ -10,11 +10,12 @@ import { firstShortage, freeOn, shortageMessage, useAvailability } from '../lib/
 import BookingConfirmModal from './BookingConfirmModal.jsx';
 import { bookingRecord, bookingRef } from '../lib/bookings.js';
 import useKeyboard from '../hooks/useKeyboard.js';
-import { ASSISTANT_EVENT } from '../data/assistant.js';
+import { ASSISTANT_CLOSE_EVENT, ASSISTANT_EVENT, ASSISTANT_STATE_EVENT } from '../data/assistant.js';
 import { amenityGroups, contact, foodContact, foodMenu, mealOptions, property, requestOptions, rooms, roomTypes, stayOptions } from '../data/siteConfig.js';
 import {
   ageLabel, CHILD_AGES, CHILD_CHARGE_NOTE, chargedSuffix, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, fullAddress, isValidName, isValidPhone, KIDS_NOTE,
-  occupancyError, occupancyText, phoneError, stayByKey, tariff, TARIFF_NOTE, todayISO, whatsappUrl,
+  occupancyError, occupancyText, phoneError, stayByKey, TARIFF_NOTE, todayISO, whatsappUrl,
+  roomTypeOf, tariffText,
 } from '../data/helpers.js';
 
 /*
@@ -31,8 +32,8 @@ const MULTI = {
   requests: { options: requestOptions, none: 'No special requests' },
 };
 const AGE_CHIPS = CHILD_AGES.map((a) => (a === '0' ? 'Under 1' : a));
-const typePrices = stayOptions.map((o) => `${o.label} (max ${occupancyText(o)}): ${tariff(o.price)}`).join('\n');
-const sharingChip = (o) => `${o.guests} sharing · ${tariff(o.price)} · max ${occupancyText(o)}`;
+const typePrices = stayOptions.map((o) => `${o.label} (max ${occupancyText(o)}): ${tariffText(o)}`).join('\n');
+const sharingChip = (o) => `${o.guests} sharing · ${tariffText(o)} · max ${occupancyText(o)}`;
 
 const ask = {
   name: 'Lovely! What name should we make the enquiry under? (letters only)',
@@ -53,7 +54,7 @@ function answer(text) {
   const t = text.toLowerCase();
   if (/(book|reserve|availability|available|stay|enquir)/.test(t)) return { start: true };
   if (/(price|tariff|rate|cost|charge|₹|\brs\b)/.test(t) && !/room/.test(t))
-    return { text: `Room tariffs:\n${typePrices}\n\n${TARIFF_NOTE} The team will confirm availability for your dates on WhatsApp.`, chips: ['Book a stay', 'Rooms & prices', 'Food menu'] };
+    return { text: `Room tariffs:\n${typePrices}\n\nSend an enquiry and our team will share the best price and availability for your dates on WhatsApp. ${TARIFF_NOTE}`, chips: ['Book a stay', 'Rooms & prices', 'Food menu'] };
   if (/(menu|food|breakfast|lunch|dinner|snack|eat|meal|restaurant|order)/.test(t))
     return {
       text: `Our in-house kitchen serves:\n${foodMenu.sections.flatMap((s) => s.timings).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nFood takes ${foodMenu.prepTime} to prepare. For food orders call ${foodContact.phone}.`,
@@ -61,7 +62,7 @@ function answer(text) {
     };
   if (/(room|block|unit|family|deluxe|valley|sharing|occupan)/.test(t))
     return {
-      text: `We have 12 bedrooms:\n\nDeluxe Rooms — ${rooms.filter((r) => r.type === 'deluxe').map((r) => r.number).join(', ')} (2 or 3 sharing)\n\nValley View Rooms — ${rooms.filter((r) => r.type === 'valley').map((r) => r.number).join(', ')} (2, 3 or 4 sharing)\n\n${typePrices}\n\n${TARIFF_NOTE} ${KIDS_NOTE}`,
+      text: `We have 12 bedrooms:\n\nDeluxe Rooms — ${rooms.filter((r) => r.type === 'deluxe').length} rooms (2 or 3 sharing)\n\nValley View Rooms — ${rooms.filter((r) => r.type === 'valley').length} rooms (2, 3 or 4 sharing)\n\n${typePrices}\n\n${TARIFF_NOTE} ${KIDS_NOTE}`,
       chips: ['Book a stay', 'Facilities'],
     };
   if (/(check.?in|check.?out|time|timing)/.test(t))
@@ -120,13 +121,21 @@ export default function BookingAssistant() {
   useEffect(() => {
     const onOpen = (e) => {
       setOpen(true);
-      const r = rooms.find((x) => x.id === e.detail?.room);
+      const type = roomTypeOf(e.detail?.room);
       if (!countRef.current) greet();
-      if (r) startBooking({ type: r.type });
+      if (type) startBooking({ type });
     };
     window.addEventListener(ASSISTANT_EVENT, onOpen);
     return () => window.removeEventListener(ASSISTANT_EVENT, onOpen);
   }, [greet, startBooking]);
+
+  // the floating button turns into a × while the chat is open
+  useEffect(() => { window.dispatchEvent(new CustomEvent(ASSISTANT_STATE_EVENT, { detail: { open } })); }, [open]);
+  useEffect(() => {
+    const onClose = () => setOpen(false);
+    window.addEventListener(ASSISTANT_CLOSE_EVENT, onClose);
+    return () => window.removeEventListener(ASSISTANT_CLOSE_EVENT, onClose);
+  }, []);
 
   useKeyboard({ Escape: () => setOpen(false) }, open && !pending);
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs, typing]);
@@ -149,7 +158,7 @@ export default function BookingAssistant() {
         summary: [
           ['Name', d.name], ['Mobile', `${d.dial} ${d.phone}`], ['Check-in', fmtDate(d.checkIn)], ['Check-out', fmtDate(d.checkOut)],
           ['Adults', d.adults], ['Children', kids], ['Room type', roomTypes[o.type].plural],
-          ['Occupancy', `${o.guests} sharing (max ${occupancyText(o)})`], ['Tariff', `${tariff(o.price)} / room / night`], ['Rooms', d.rooms], ['Meals', d.meals?.length ? d.meals.join(', ') : 'None'], ['Requests', d.requests || 'None'],
+          ['Occupancy', `${o.guests} sharing (max ${occupancyText(o)})`], ['Rooms', d.rooms], ['Meals', d.meals?.length ? d.meals.join(', ') : 'None'], ['Requests', d.requests || 'None'],
         ],
         send: true,
       }));

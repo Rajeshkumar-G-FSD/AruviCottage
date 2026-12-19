@@ -85,21 +85,22 @@ export const FREE_CHILD_MAX_AGE = 8;
  * adults / kids = maximum occupancy of one room at that sharing (kids = below 12 years).
  * price: tariff in ₹ per room per night, without breakfast (confirmed by the property, Dec 2026);
  * null would show "On request".
+ * was: the regular rate, shown crossed out above the price (omit it to show no crossed-out price).
  */
 export const roomTypes = {
   deluxe: {
     id: 'deluxe', label: 'Deluxe Room', plural: 'Deluxe Rooms',
     sharing: [
-      { guests: 2, adults: 2, kids: 2, price: 2500 },
-      { guests: 3, adults: 3, kids: 2, price: 3000 },
+      { guests: 2, adults: 2, kids: 2, price: 2500, was: 3000 },
+      { guests: 3, adults: 3, kids: 2, price: 3000, was: 3500 },
     ],
   },
   valley: {
     id: 'valley', label: 'Valley View Room', plural: 'Valley View Rooms',
     sharing: [
-      { guests: 2, adults: 2, kids: 2, price: 3000 },
-      { guests: 3, adults: 3, kids: 2, price: 3500 },
-      { guests: 4, adults: 4, kids: 2, price: 4000 },
+      { guests: 2, adults: 2, kids: 2, price: 3000, was: 3500 },
+      { guests: 3, adults: 3, kids: 2, price: 3500, was: 4000 },
+      { guests: 4, adults: 4, kids: 2, price: 4000, was: 4500 },
     ],
   },
 };

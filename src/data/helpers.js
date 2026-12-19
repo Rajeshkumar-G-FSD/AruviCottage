@@ -38,9 +38,25 @@ export const propertyImages = () => ALL.filter((img) => img.folder !== 'Destinat
 export const folderOf = (key) => manifest[key]?.folder ?? '';
 
 /* ── Rooms ─────────────────────────────────────────────────────────────── */
-export const roomImages = (room) => folderImages(room.folder, room.cover);
-export const roomById = (id) => rooms.find((r) => r.id === id) ?? null;
-export const roomLabel = (r) => `Room ${r.number} · ${roomTitle(r)}`;
+/** Guests see two room types, never individual room numbers. */
+export const roomCategories = Object.keys(roomTypes).map((type) => ({
+  id: type, type, count: rooms.filter((r) => r.type === type).length,
+}));
+/** 'deluxe' / 'valley' from a page id — also accepts old room ids such as 'a4'. */
+export const roomTypeOf = (id) => (roomTypes[id] ? id : rooms.find((r) => r.id === id)?.type ?? null);
+export const roomById = (id) => roomCategories.find((c) => c.id === roomTypeOf(id)) ?? null;
+/** Photos of a room type: each room's main photo first, then window views, then the rest (no duplicates). */
+export const roomImages = (cat) => {
+  const list = rooms.filter((r) => r.type === cat.type);
+  const all = [
+    ...list.map((r) => folderCover(r.folder, r.cover)),
+    ...(cat.type === 'valley' ? folderImages('Valley View Windows') : []),
+    ...list.flatMap((r) => folderImages(r.folder)),
+  ].filter(Boolean);
+  const seen = new Set();
+  return all.filter((k) => { const n = k.split('-').pop(); if (seen.has(n)) return false; seen.add(n); return true; });
+};
+export const roomLabel = (r) => roomTypes[r.type].plural;
 
 /* ── Links ─────────────────────────────────────────────────────────────── */
 const cottageOrigin = () => (location.lat && location.lng ? `${location.lat},${location.lng}` : location.mapsQuery);
@@ -64,13 +80,21 @@ export const foodWhatsappUrl = (message = '') =>
 export const formatPrice = (n) => (n == null ? '' : `₹${Number(n).toLocaleString('en-IN')}`);
 /** Tariff text: the price, or "On request" while it isn't set in siteConfig.js. */
 export const tariff = (price) => (price == null ? 'On request' : formatPrice(price));
-/** "A1 – Deluxe Room" (room pickers in the form and assistant). */
-export const roomOption = (r) => `${r.number} – ${roomTitle(r)}`;
+/** The regular rate shown crossed out above the price ('' when there is none). */
+export const wasTariff = (o) => (o?.was && o.price != null && o.was > o.price ? formatPrice(o.was) : '');
+/** Strike-through for plain text (chat messages): "₹3,000" → "₹̶3̶,̶0̶0̶0̶". */
+export const strike = (s) => [...s].map((ch) => `${ch}\u0336`).join('');
+/** Guests never see the actual tariff: only the crossed-out regular rate and this. */
+export const PRICE_CTA = 'Best price on enquiry';
+/** "₹̶3̶,̶0̶0̶0̶ · best price on enquiry" for plain text (chat). */
+export const tariffText = (o) => (wasTariff(o) ? `${strike(wasTariff(o))} · best price on enquiry` : 'price on enquiry');
+/** "Deluxe Room" (older enquiries that stored a room). */
+export const roomOption = (r) => roomTitle(r);
 export const stayByKey = (key) => stayOptions.find((o) => o.key === key) ?? null;
 /** "2 adults + 2 kids" */
 export const occupancyText = (o) => `${o.adults} adult${o.adults === 1 ? '' : 's'} + ${o.kids} kid${o.kids === 1 ? '' : 's'}`;
 /** "Valley View Room – 3 sharing (max 3 adults + 2 kids) · On request" */
-export const stayOptionText = (o) => `${o.label} (max ${occupancyText(o)}) · ${tariff(o.price)}`;
+export const stayOptionText = (o) => `${o.label} (max ${occupancyText(o)})`;
 /** Sharing summary of a room type, e.g. "2 / 3 / 4 sharing". */
 export const sharingSummary = (type) => `${roomTypes[type].sharing.map((o) => o.guests).join(' / ')} sharing`;
 export const CHILD_CHARGE_NOTE = `Children above ${FREE_CHILD_MAX_AGE} years are charged.`;
@@ -121,7 +145,6 @@ export function enquiryMessage(f) {
     `Children: ${kids}`,
     `Room Type: ${roomTypes[stayByKey(f.stay)?.type]?.plural ?? 'Any'}`,
     `Occupancy: ${stayByKey(f.stay) ? `${stayByKey(f.stay).guests} sharing (max ${occupancyText(stayByKey(f.stay))})` : 'Any'}`,
-    ...(stayByKey(f.stay)?.price ? [`Tariff: ${formatPrice(stayByKey(f.stay).price)} per room per night (without breakfast)`] : []),
     `Number of Rooms: ${f.rooms || 1}`,
     `Meals: ${f.meals?.length ? f.meals.join(', ') : 'None'}`,
     `Special Requests: ${f.requests?.trim() || 'None'}`,

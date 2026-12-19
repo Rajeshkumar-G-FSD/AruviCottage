@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft, BedDouble, CalendarCheck2, CalendarDays, Download, Inbox, KeyRound, Loader2, LogOut, Phone, Search, ShieldAlert, Trash2, Users, UtensilsCrossed,
+  ArrowLeft, BedDouble, CalendarCheck2, CalendarDays, Download, Sheet, Inbox, KeyRound, Loader2, LogOut, Phone, Search, ShieldAlert, Trash2, Users, UtensilsCrossed,
 } from 'lucide-react';
 import { onAuthStateChanged, getAuth, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, doc, getDoc, getFirestore, limit, onSnapshot, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
@@ -9,6 +9,7 @@ import Logo from '../components/Logo.jsx';
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx';
 import { ADMINS, app, BOOKINGS, HOLDS } from '../lib/firebase.js';
 import { BOOKING_STATUSES, bookingRef, holdFrom } from '../lib/bookings.js';
+import { SHEET_WEBHOOK_URL, syncToSheet } from '../lib/sheets.js';
 import { ageLabel, chargedSuffix, fmtDate, todayISO } from '../data/helpers.js';
 import { property } from '../data/siteConfig.js';
 
@@ -182,14 +183,41 @@ function Dashboard({ user }) {
     batch.update(doc(db, BOOKINGS, b.id), { status: s, updatedAt: serverTimestamp() });
     const hold = holdFrom({ ...b, status: s });
     if (hold) batch.set(doc(db, HOLDS, b.id), hold, { merge: true });
-    batch.commit().catch((e) => alert(`Could not update: ${e.message}`));
+    batch.commit().then(() => syncToSheet('upsert', b.id, { ...b, status: s })).catch((e) => alert(`Could not update: ${e.message}`));
   };
   const remove = (b) => {
     if (!window.confirm(`Delete the enquiry from ${b.name} (${bookingRef(b.id)})? This can’t be undone.`)) return;
     const batch = writeBatch(db);
     batch.delete(doc(db, BOOKINGS, b.id));
     batch.delete(doc(db, HOLDS, b.id)); // frees the dates in the calendar
-    batch.commit().catch((e) => alert(`Could not delete: ${e.message}`));
+    batch.commit().then(() => syncToSheet('delete', b.id)).catch((e) => alert(`Could not delete: ${e.message}`));
+  };
+  // Copies every enquiry (e.g. ones from before the sheet was connected) to the Google Sheet.
+  const [syncing, setSyncing] = useState(null);
+  const syncAll = async () => {
+    const list = bookings ?? [];
+    if (!list.length || !window.confirm(`Copy all ${list.length} enquiries to the Google Sheet? Rows already there are updated, not duplicated.`)) return;
+    for (let i = 0; i < list.length; i++) {
+      setSyncing(`${i + 1}/${list.length}`);
+      await syncToSheet('upsert', list[i].id, list[i]);
+      await new Promise((r) => setTimeout(r, 400)); // keep within Apps Script limits
+    }
+    setSyncing(null);
+    alert('Done — all enquiries were sent to the Google Sheet.');
+  };
+
+  // Excel with Enquiries / Confirmed / Cancelled / All tabs (every booking, not just the filtered list)
+  const [exporting, setExporting] = useState(false);
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      const { exportBookingsExcel } = await import('../lib/exportExcel.js');
+      await exportBookingsExcel(bookings ?? [], today);
+    } catch (e) {
+      alert(`Could not create the Excel file: ${e.message}`);
+    } finally {
+      setExporting(false);
+    }
   };
 
   const exportCsv = () => {
@@ -246,7 +274,16 @@ function Dashboard({ user }) {
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-charcoal/40" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, mobile, reference, room…" className="field !rounded-full !pl-10" aria-label="Search bookings" />
           </div>
-          <button onClick={exportCsv} disabled={!shown.length} className="btn-outline shrink-0 py-2.5 disabled:opacity-40"><Download className="h-4 w-4" /> Export CSV</button>
+          <button onClick={exportExcel} disabled={!bookings?.length || exporting} className="btn-outline shrink-0 py-2.5 disabled:opacity-40"
+            title="Excel file with Enquiries, Confirmed, Cancelled and All tabs">
+            <Download className="h-4 w-4" /> {exporting ? 'Preparing…' : 'Export Excel'}
+          </button>
+          <button onClick={exportCsv} disabled={!shown.length} className="btn-outline shrink-0 px-4 py-2.5 text-xs disabled:opacity-40" title="CSV of the list shown below">CSV</button>
+          {SHEET_WEBHOOK_URL && (
+            <button onClick={syncAll} disabled={!bookings?.length || !!syncing} className="btn-outline shrink-0 py-2.5 disabled:opacity-40">
+              <Sheet className="h-4 w-4" /> {syncing ? `Syncing ${syncing}…` : 'Sync to sheet'}
+            </button>
+          )}
         </div>
 
         {error && <p className="mt-6 rounded-2xl bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</p>}

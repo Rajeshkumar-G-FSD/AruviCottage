@@ -11,7 +11,8 @@ import { mealOptions, requestOptions, rooms, roomTypes } from '../data/siteConfi
 import { bookingRecord } from '../lib/bookings.js';
 import { firstShortage, freeOn, shortageMessage, useAvailability } from '../lib/availability.js';
 import {
-  ageLabel, chargedChildren, CHILD_AGES, CHILD_CHARGE_NOTE, chargedSuffix, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, isValidName, isValidPhone, KIDS_NOTE, TARIFF_NOTE, occupancyError, occupancyText, phoneError, stayByKey, tariff, todayISO,
+  ageLabel, chargedChildren, CHILD_AGES, CHILD_CHARGE_NOTE, chargedSuffix, cleanName, DEFAULT_COUNTRY, enquiryMessage, fmtDate, isValidName, isValidPhone, KIDS_NOTE, TARIFF_NOTE, occupancyError, occupancyText, phoneError, stayByKey, todayISO,
+  roomTypeOf, wasTariff, PRICE_CTA,
 } from '../data/helpers.js';
 
 const empty = { name: '', phone: '', country: DEFAULT_COUNTRY, checkIn: '', checkOut: '', adults: '2', children: '0', childAges: [], roomType: '', sharing: '', rooms: '1', meals: [], requestPicks: [], requests: '' };
@@ -56,10 +57,10 @@ export default function BookingForm({ number, roomId }) {
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(null); // { summary, message, record } while the rules pop-up is open
 
-  // Pre-select the room type from ?room=a4 (room detail pages link here)
+  // Pre-select the room type from ?room=valley (room type pages link here)
   useEffect(() => {
-    const r = rooms.find((x) => x.id === (roomId ?? params.get('room')));
-    if (r) setF((s) => (s.roomType === r.type ? s : { ...s, roomType: r.type, sharing: '' }));
+    const type = roomTypeOf(roomId ?? params.get('room'));
+    if (type) setF((s) => (s.roomType === type ? s : { ...s, roomType: type, sharing: '' }));
   }, [params, roomId]);
 
   // live room availability from Firebase: hides sold-out nights in the calendar
@@ -99,7 +100,7 @@ export default function BookingForm({ number, roomId }) {
       record: bookingRecord({ ...f, stay, dial: f.country.dial, requests }, 'form'),
       summary: [
         ['Name', f.name.trim()], ['Mobile', `${f.country.dial} ${f.phone}`], ['Dates', `${fmtDate(f.checkIn)} → ${fmtDate(f.checkOut)}`],
-        ['Guests', `${f.adults} adults · ${kids} children`], ['Room type', roomTypes[f.roomType].plural], ['Occupancy', `${f.sharing} sharing (max ${occupancyText(stayByKey(stay))})`], ['Tariff', `${tariff(stayByKey(stay).price)} / room / night`], ['Rooms', f.rooms],
+        ['Guests', `${f.adults} adults · ${kids} children`], ['Room type', roomTypes[f.roomType].plural], ['Occupancy', `${f.sharing} sharing (max ${occupancyText(stayByKey(stay))})`], ['Rooms', f.rooms],
         ['Meals', f.meals.length ? f.meals.join(', ') : 'None'],
       ],
     });
@@ -154,9 +155,18 @@ export default function BookingForm({ number, roomId }) {
             <label htmlFor="bk-sharing" className="label">Occupancy *</label>
             <select id="bk-sharing" className={field('sharing')} value={f.sharing} onChange={set('sharing')} disabled={!f.roomType} aria-invalid={!!errors.sharing}>
               <option value="">{f.roomType ? 'Select occupancy' : 'Choose a room type first'}</option>
-              {sharingOptions.map((o) => <option key={o.guests} value={String(o.guests)}>{o.guests} sharing – max {occupancyText(o)} · {tariff(o.price)}</option>)}
+              {sharingOptions.map((o) => <option key={o.guests} value={String(o.guests)}>{o.guests} sharing – max {occupancyText(o)}</option>)}
             </select>
             <Err k="sharing" />
+            {(() => {
+              const o = sharingOptions.find((x) => String(x.guests) === f.sharing);
+              return o ? (
+                <p className="mt-1.5 text-sm text-forest-950">
+                  {wasTariff(o) && <s className="mr-2 text-charcoal/45">{wasTariff(o)}</s>}
+                  <span className="font-semibold">{PRICE_CTA}</span>
+                </p>
+              ) : null;
+            })()}
           </div>
           <div>
             <label htmlFor="bk-rooms" className="label">Number of rooms *</label>

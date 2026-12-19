@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { property, location, seo, contact, stayOptions } from './src/data/siteConfig.js';
+import { property, location, seo, contact } from './src/data/siteConfig.js';
 import manifest from './src/data/imageManifest.json' with { type: 'json' };
 
 /** LodgingBusiness structured data built only from verified config values. */
@@ -30,10 +30,6 @@ function structuredData() {
           addressCountry: 'IN',
         },
         ...(location.lat && location.lng && { geo: { '@type': 'GeoCoordinates', latitude: location.lat, longitude: location.lng } }),
-        ...(() => {
-          const prices = stayOptions.map((o) => o.price).filter((p) => p != null);
-          return prices.length ? { priceRange: `₹${Math.min(...prices).toLocaleString('en-IN')} – ₹${Math.max(...prices).toLocaleString('en-IN')} per night` } : {};
-        })(),
         checkinTime: '12:00',
         checkoutTime: '11:00',
         petsAllowed: false,
@@ -60,7 +56,8 @@ function dropOriginals() {
 
 /** Copies index.html into each route folder so deep links work on static hosts. */
 const PAGES = ['about', 'rooms', 'amenities', 'experiences', 'gallery', 'attractions', 'menu', 'contact', 'admin',
-  ...['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((r) => `rooms/${r}`)];
+  // room type pages, plus the old per-room links (they redirect to their room type)
+  ...['deluxe', 'valley', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((r) => `rooms/${r}`)];
 function pageFolders() {
   let outDir;
   return {

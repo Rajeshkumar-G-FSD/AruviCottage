@@ -5,6 +5,7 @@
  */
 import { rooms } from '../data/siteConfig.js';
 import { roomOption, stayByKey } from '../data/helpers.js';
+import { syncToSheet } from './sheets.js';
 
 export const BOOKING_STATUSES = ['new', 'confirmed', 'completed', 'cancelled'];
 
@@ -40,12 +41,16 @@ export function bookingRecord(f, source) {
  * Resolves to the new document id.
  */
 export async function saveBooking(record) {
-  const [{ app, BOOKINGS, HOLDS }, { collection, doc, getFirestore, serverTimestamp, writeBatch }] = await Promise.all([
+  // The id is made here, before Firebase loads, so the Google Sheet copy goes out
+  // even if Firebase can't load or the Firestore save fails.
+  const id = newBookingId();
+  syncToSheet('upsert', id, record);
+  const [{ app, BOOKINGS, HOLDS }, { doc, getFirestore, serverTimestamp, writeBatch }] = await Promise.all([
     import('./firebase.js'),
     import('firebase/firestore'),
   ]);
   const db = getFirestore(app);
-  const ref = doc(collection(db, BOOKINGS));
+  const ref = doc(db, BOOKINGS, id);
   const batch = writeBatch(db);
   batch.set(ref, { ...record, createdAt: serverTimestamp() });
   const hold = holdFrom(record);
@@ -54,6 +59,13 @@ export async function saveBooking(record) {
   const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000));
   await Promise.race([batch.commit(), timeout]);
   return ref.id;
+}
+
+/** A 20-character id like Firestore's own auto ids (letters and digits). */
+function newBookingId() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
 }
 
 /** The public part of a booking used for availability (no personal details). */

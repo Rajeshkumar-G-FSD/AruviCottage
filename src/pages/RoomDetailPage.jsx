@@ -10,15 +10,15 @@ import WhatsAppIcon from '../components/WhatsAppIcon.jsx';
 import useSwipe from '../hooks/useSwipe.js';
 import usePageMeta from '../hooks/usePageMeta.js';
 import { openAssistant } from '../data/assistant.js';
-import { property, rooms, roomTitle, roomTypes, stayOptions } from '../data/siteConfig.js';
-import { defaultEnquiry, KIDS_NOTE, occupancyText, TARIFF_NOTE, roomById, roomImages, sharingSummary, tariff, whatsappUrl } from '../data/helpers.js';
+import { property, roomTypes, stayOptions } from '../data/siteConfig.js';
+import { defaultEnquiry, KIDS_NOTE, occupancyText, TARIFF_NOTE, roomById, roomCategories, roomImages, PRICE_CTA, sharingSummary, wasTariff, whatsappUrl } from '../data/helpers.js';
 import { photoAlt } from '../components/Gallery.jsx';
 
 const ease = [0.22, 1, 0.36, 1];
 
 const blurb = {
-  deluxe: 'A comfortable deluxe room with warm wooden furniture, a sitting area and a private bathroom.',
-  valley: 'A valley view room that opens onto the hills — perfect for slow mornings and quiet evenings.',
+  deluxe: 'Comfortable deluxe rooms with warm wooden furniture, a sitting area and a private bathroom.',
+  valley: 'Valley view rooms that open onto the misty hills and tea estates — perfect for slow mornings and quiet evenings.',
 };
 
 export default function RoomDetailPage() {
@@ -31,17 +31,17 @@ export default function RoomDetailPage() {
   const next = () => setI(([x]) => [(x + 1) % n, 1]);
   const prev = () => setI(([x]) => [(x - 1 + n) % n, -1]);
   const swipe = useSwipe({ onNext: next, onPrev: prev, axis: 'x' });
-  const title = room ? roomTitle(room) : '';
-  usePageMeta(room ? `Room ${room.number} – ${title}` : 'Room', room ? `Room ${room.number}, ${title} at Aruvi Cottages, Coonoor – ${sharingSummary(room.type)}. View photos and send a WhatsApp booking enquiry.` : '', `/rooms/${id}`);
+  const title = room ? roomTypes[room.type].plural : '';
+  usePageMeta(title || 'Rooms', room ? `${title} at Aruvi Cottages, Coonoor – ${sharingSummary(room.type)}. View photos and send a WhatsApp booking enquiry.` : '', `/rooms/${room?.id ?? id}`);
 
   if (!room) return <Navigate to="/rooms" replace />;
+  // old per-room links (e.g. /rooms/a4) open their room type page
+  if (id !== room.id) return <Navigate to={`/rooms/${room.id}`} replace />;
 
-  const idx = rooms.indexOf(room);
-  const prevRoom = rooms[(idx - 1 + rooms.length) % rooms.length];
-  const nextRoom = rooms[(idx + 1) % rooms.length];
-  const similar = rooms.filter((r) => r.id !== room.id && r.type === room.type).slice(0, 3);
+  const other = roomCategories.find((c) => c.id !== room.id);
   const facts = [
-    { icon: room.type === 'valley' ? Mountain : BedDouble, label: 'Category', value: title },
+    { icon: room.type === 'valley' ? Mountain : BedDouble, label: 'Room type', value: title },
+    { icon: BedDouble, label: 'Rooms', value: `${room.count} rooms` },
     { icon: Users, label: 'Sharing', value: sharingSummary(room.type) },
     { icon: Bath, label: 'Bathroom', value: 'Private bathroom' },
     // Shown only once confirmed in siteConfig.js
@@ -52,7 +52,7 @@ export default function RoomDetailPage() {
   return (
     <>
       {/* Full-screen photo gallery */}
-      <section className="relative h-[100svh] min-h-[600px] overflow-hidden bg-forest-950" {...swipe} aria-roledescription="carousel" aria-label={`Room ${room.number} photos`}>
+      <section className="relative h-[100svh] min-h-[600px] overflow-hidden bg-forest-950" {...swipe} aria-roledescription="carousel" aria-label={`${title} photos`}>
         <AnimatePresence initial={false} custom={dir}>
           <motion.div key={images[i]} className="absolute inset-0" custom={dir}
             initial={{ clipPath: dir >= 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)', scale: 1.1 }}
@@ -67,7 +67,7 @@ export default function RoomDetailPage() {
         <div className="container-x absolute inset-x-0 bottom-0 z-10 pb-44 text-white sm:pb-14">
           <Link to="/rooms" className="inline-flex items-center gap-2 text-sm text-white/80 hover:text-white"><ArrowLeft className="h-4 w-4" /> All rooms</Link>
           <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, ease }} className="mt-5 text-xs font-semibold uppercase tracking-[0.3em] text-gold-light">
-            {roomTypes[room.type].plural} · Room {room.number}
+            Aruvi Cottages · {room.count} rooms
           </motion.p>
           <h1 className="mt-3 font-script text-5xl leading-tight sm:text-7xl">
             <span className="block overflow-hidden pb-2"><motion.span className="block" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 1, delay: 0.35, ease }}>{title}</motion.span></span>
@@ -92,7 +92,7 @@ export default function RoomDetailPage() {
         <div className="container-x grid gap-14 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <p className="eyebrow text-gold">Room information</p>
-            <h2 className="mt-4 font-display text-4xl font-medium text-forest-950 sm:text-5xl">Room {room.number}</h2>
+            <h2 className="mt-4 font-display text-4xl font-medium text-forest-950 sm:text-5xl">{title}</h2>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-charcoal/70">
               {blurb[room.type]} Check-in from {property.checkIn}, check-out by {property.checkOut}.
             </p>
@@ -115,7 +115,10 @@ export default function RoomDetailPage() {
                     <tr key={o.key} className="border-t border-forest-900/10">
                       <td className="px-5 py-3.5 font-medium text-forest-950">{o.guests} sharing</td>
                       <td className="px-5 py-3.5 text-charcoal/75">{occupancyText(o)}</td>
-                      <td className="px-5 py-3.5 text-right font-semibold text-forest-950">{tariff(o.price)}</td>
+                      <td className="px-5 py-3.5 text-right font-semibold text-forest-950">
+                        {wasTariff(o) && <s className="block text-xs font-normal text-charcoal/45">{wasTariff(o)}</s>}
+                        <button type="button" onClick={() => openAssistant({ room: room.id })} className="text-forest-700 underline-offset-4 hover:underline">{PRICE_CTA}</button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -133,7 +136,7 @@ export default function RoomDetailPage() {
                 </button>
               ))}
             </div>
-            <a href={whatsappUrl(defaultEnquiry(`Room ${room.number} (${title})`))} target="_blank" rel="noopener noreferrer" className="btn-whatsapp mt-5 w-full py-3.5">
+            <a href={whatsappUrl(defaultEnquiry(title))} target="_blank" rel="noopener noreferrer" className="btn-whatsapp mt-5 w-full py-3.5">
               <WhatsAppIcon className="h-4 w-4" /> Quick WhatsApp enquiry
             </a>
           </div>
@@ -147,13 +150,10 @@ export default function RoomDetailPage() {
         <div className="container-x">
           <div className="mb-10 flex items-end justify-between gap-4">
             <h2 className="font-display text-4xl font-medium text-forest-950">You may also like</h2>
-            <div className="hidden gap-2 sm:flex">
-              <Link to={`/rooms/${prevRoom.id}`} className="btn-outline"><ArrowLeft className="h-4 w-4" /> {prevRoom.number}</Link>
-              <Link to={`/rooms/${nextRoom.id}`} className="btn-outline">{nextRoom.number} <ArrowRight className="h-4 w-4" /></Link>
-            </div>
+            <Link to="/rooms" className="btn-outline hidden sm:inline-flex">All rooms <ArrowRight className="h-4 w-4" /></Link>
           </div>
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {similar.map((r) => <RoomCard key={r.id} room={r} />)}
+          <div className="max-w-xl">
+            <RoomCard room={other} />
           </div>
         </div>
       </section>

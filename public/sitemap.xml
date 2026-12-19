@@ -3,22 +3,12 @@
   <url><loc>https://aruvicottages.com/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>
   <url><loc>https://aruvicottages.com/about</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://aruvicottages.com/rooms</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://aruvicottages.com/rooms/deluxe</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://aruvicottages.com/rooms/valley</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://aruvicottages.com/amenities</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://aruvicottages.com/experiences</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://aruvicottages.com/gallery</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://aruvicottages.com/attractions</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://aruvicottages.com/menu</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://aruvicottages.com/contact</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/a1</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/a2</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/a3</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/a4</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/a5</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/a6</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/b1</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/b2</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/b3</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/b4</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/b5</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://aruvicottages.com/rooms/b6</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>
