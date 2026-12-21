@@ -6,13 +6,16 @@ import { ChevronDown } from 'lucide-react';
  * Scroll-driven drone fly-in, in front of the hero.
  *
  * Frames live in public/images/scroll (ezgif-frame-001.jpg … ezgif-frame-241.jpg,
- * plus lighter WebP copies in public/images/scroll/webp). Scrolling down plays
+ * 1920×1080, AI-upscaled; WebP copies in public/images/scroll/webp, and 1280×720
+ * WebP in public/images/scroll/webp-sm for phones). Scrolling down plays
  * 001 → 241, then the page carries on into the hero; scrolling back up plays
  * 241 → 001. A sticky canvas draws the frame for the current scroll position.
  */
 const FRAMES = 241;
 const pad = (i) => String(i).padStart(3, '0');
-const webp = (i) => `/images/scroll/webp/ezgif-frame-${pad(i)}.webp`;
+// Phones and small screens get the 1280×720 set; larger screens the full 1920×1080 HD set
+const small = typeof window !== 'undefined' && window.innerWidth < 768;
+const webp = (i) => `/images/scroll/${small ? 'webp-sm' : 'webp'}/ezgif-frame-${pad(i)}.webp`;
 const jpg = (i) => `/images/scroll/ezgif-frame-${pad(i)}.jpg`;
 
 function loadFrame(i) {
