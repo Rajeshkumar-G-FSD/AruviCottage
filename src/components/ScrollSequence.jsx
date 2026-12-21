@@ -44,7 +44,11 @@ export default function ScrollSequence() {
 
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] });
 
-  // Draw frame i (or the nearest one already loaded) with "cover" fit
+  const tiny = useRef(null);
+
+  // Draw frame i (or the nearest one already loaded). Larger screens: "cover" fit,
+  // filling the screen. Phones: the whole picture, uncropped, fitted to the width,
+  // over a soft blurred copy of the same frame.
   const draw = (i) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -54,10 +58,30 @@ export default function ScrollSequence() {
     if (!img) return;
     const ctx = canvas.getContext('2d');
     const { width: cw, height: ch } = canvas;
-    const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
-    const w = img.naturalWidth * s;
-    const h = img.naturalHeight * s;
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const cover = Math.max(cw / iw, ch / ih);
+    ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+    if (!small) {
+      ctx.drawImage(img, (cw - iw * cover) / 2, (ch - ih * cover) / 2, iw * cover, ih * cover);
+      return;
+    }
+    // Backdrop: shrink the frame to a few pixels, then stretch it back up (a cheap blur)
+    if (!tiny.current) {
+      tiny.current = document.createElement('canvas');
+      tiny.current.width = 32;
+      tiny.current.height = 18;
+    }
+    const t = tiny.current.getContext('2d');
+    t.drawImage(img, 0, 0, 32, 18);
+    ctx.drawImage(tiny.current, (cw - 32 * (cover * iw / 32)) / 2, (ch - 18 * (cover * ih / 18)) / 2, cover * iw, cover * ih);
+    ctx.fillStyle = 'rgba(8, 20, 14, 0.45)';
+    ctx.fillRect(0, 0, cw, ch);
+    // The full picture, nothing cut off
+    const fit = Math.min(cw / iw, ch / ih);
+    const w = iw * fit;
+    const h = ih * fit;
     ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
   };
 
@@ -119,7 +143,8 @@ export default function ScrollSequence() {
   });
 
   // Gentle depth: a slow push-in, the intro title lifting away, a darker hand-off into the hero
-  const scale = useTransform(scrollYProgress, [0, 1], [1.12, 1]);
+  // (phones show the whole picture, so no zoom there)
+  const scale = useTransform(scrollYProgress, [0, 1], small ? [1, 1] : [1.12, 1]);
   const introOpacity = useTransform(scrollYProgress, [0, 0.14], [1, 0]);
   const introY = useTransform(scrollYProgress, [0, 0.14], [0, -60]);
   const outroOpacity = useTransform(scrollYProgress, [0.72, 0.86, 0.97], [0, 1, 0]);
