@@ -5,15 +5,15 @@ import { ChevronDown } from 'lucide-react';
 /*
  * Scroll-driven drone fly-in, in front of the hero.
  *
- * Frames live in public/images/scroll (ezgif-frame-001.jpg … ezgif-frame-241.jpg,
- * 1920×1080, AI-upscaled; WebP copies in public/images/scroll/webp, and 1280×720
+ * Frames live in public/images/scroll (ezgif-frame-001.jpg … ezgif-frame-097.jpg;
+ * WebP copies in public/images/scroll/webp for larger screens, and 1280×720
  * WebP in public/images/scroll/webp-sm for phones). Scrolling down plays
- * 001 → 241, then the page carries on into the hero; scrolling back up plays
- * 241 → 001. A sticky canvas draws the frame for the current scroll position.
+ * 001 → 097, then the page carries on into the hero; scrolling back up plays
+ * 097 → 001. A sticky canvas draws the frame for the current scroll position.
  */
-const FRAMES = 241;
+const FRAMES = 97;
 const pad = (i) => String(i).padStart(3, '0');
-// Phones and small screens get the 1280×720 set; larger screens the full 1920×1080 HD set
+// Phones and small screens get the 1280×720 set; larger screens the full-size set
 const small = typeof window !== 'undefined' && window.innerWidth < 768;
 const webp = (i) => `/images/scroll/${small ? 'webp-sm' : 'webp'}/ezgif-frame-${pad(i)}.webp`;
 const jpg = (i) => `/images/scroll/ezgif-frame-${pad(i)}.jpg`;
@@ -89,7 +89,7 @@ export default function ScrollSequence() {
       if (cancelled || !img) return;
       frames.current[i] = img;
       count += 1;
-      if (count % 12 === 0 || count === FRAMES) setLoaded(count);
+      if (count % 8 === 0 || count === FRAMES) setLoaded(count);
       if (Math.abs(i - current.current) < 3) schedule();
     };
     (async () => {
