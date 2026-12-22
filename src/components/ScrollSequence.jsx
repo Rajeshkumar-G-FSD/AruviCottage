@@ -5,13 +5,18 @@ import { ChevronDown } from 'lucide-react';
 /*
  * Scroll-driven drone fly-in, in front of the hero.
  *
- * Frames live in public/images/scroll (ezgif-frame-001.jpg … ezgif-frame-097.jpg;
- * WebP copies in public/images/scroll/webp for larger screens, and 1280×720
- * WebP in public/images/scroll/webp-sm for phones). Scrolling down plays
- * 001 → 097, then the page carries on into the hero; scrolling back up plays
- * 097 → 001. A sticky canvas draws the frame for the current scroll position.
+ * Frames live in public/images/scroll (ezgif-frame-001.jpg … ezgif-frame-240.jpg,
+ * 1920×1080; WebP copies in public/images/scroll/webp for larger screens, and
+ * 1280×720 WebP in public/images/scroll/webp-sm for phones). Scrolling down
+ * plays 001 → 240, then the page carries on into the hero; scrolling back up
+ * plays 240 → 001. A sticky canvas eases towards the scroll position and
+ * cross-fades between neighbouring frames, so motion stays smooth.
  */
-const FRAMES = 97;
+const FRAMES = 240;
+// Phones end on the centre building: its centre (x, y) and width as fractions of the frame
+const FOCUS = { x: 0.635, y: 0.56, w: 0.52 };
+const reduceMotion =
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const pad = (i) => String(i).padStart(3, '0');
 // Phones and small screens get the 1280×720 set; larger screens the full-size set
 const small = typeof window !== 'undefined' && window.innerWidth < 768;
@@ -38,33 +43,85 @@ export default function ScrollSequence() {
   const sectionRef = useRef(null);
   const canvasRef = useRef(null);
   const frames = useRef([]);
-  const current = useRef(0);
+  const current = useRef(0); // eased (fractional) frame position being shown
+  const target = useRef(0); // frame position the scroll asks for
+  const fit = useRef(0); // phones: 0 = fill the screen, 1 = whole picture visible
+  const tiny = useRef(null); // small copy of the frame, stretched as a soft backdrop
   const raf = useRef(0);
   const [loaded, setLoaded] = useState(0);
 
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] });
 
-  // Draw frame i (or the nearest one already loaded) with "cover" fit: the picture
-  // fills the whole screen on every device (on tall phones the sides are trimmed)
-  const draw = (i) => {
+  // Draw position pos with "cover" fit: the picture fills the whole screen on every
+  // device (on tall phones the sides are trimmed). The frame after it is blended in
+  // by the fractional part, so in-between scroll positions look like in-between frames.
+  const draw = (pos) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const list = frames.current;
+    const i = Math.floor(pos);
     let img = list[i];
     for (let d = 1; !img && d < FRAMES; d += 1) img = list[i - d] || list[i + d];
     if (!img) return;
     const ctx = canvas.getContext('2d');
     const { width: cw, height: ch } = canvas;
-    const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
-    const w = img.naturalWidth * s;
-    const h = img.naturalHeight * s;
+    // Phones zoom out as the fly-in ends until the whole centre building shows; the space around it is a blurred copy of the same frame
+    const f = fit.current;
+    if (f > 0) {
+      if (!tiny.current) {
+        tiny.current = document.createElement('canvas');
+        tiny.current.width = 48;
+        tiny.current.height = 27;
+      }
+      const tctx = tiny.current.getContext('2d');
+      tctx.drawImage(img, 0, 0, 48, 27);
+      const bs = Math.max(cw / 48, ch / 27);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(tiny.current, (cw - 48 * bs) / 2, (ch - 27 * bs) / 2, 48 * bs, 27 * bs);
+      ctx.fillStyle = 'rgba(8, 20, 14, 0.35)';
+      ctx.fillRect(0, 0, cw, ch);
+    }
+    const paint = (im) => {
+      const W = im.naturalWidth;
+      const H = im.naturalHeight;
+      const cover = Math.max(cw / W, ch / H);
+      // End framing on phones: the centre (red-roofed) building, which spans
+      // about 38%–88% of the frame's width, fills the screen's width
+      const focus = Math.min(cover, cw / (FOCUS.w * W));
+      const s = cover + (focus - cover) * f;
+      const cx = (0.5 + (FOCUS.x - 0.5) * f) * W; // point of the frame kept at screen centre
+      const cy = (0.5 + (FOCUS.y - 0.5) * f) * H;
+      const x = Math.min(0, Math.max(cw - W * s, cw / 2 - cx * s)); // never show a gap at the sides
+      ctx.drawImage(im, x, ch / 2 - cy * s, W * s, H * s);
+    };
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+    ctx.globalAlpha = 1;
+    paint(img);
+    const next = list[i + 1];
+    const t = pos - i;
+    if (img === list[i] && next && t > 0.01) {
+      ctx.globalAlpha = t;
+      paint(next);
+      ctx.globalAlpha = 1;
+    }
+  };
+
+  // Ease the shown position towards the scroll target, one step per screen refresh
+  const tick = () => {
+    const diff = target.current - current.current;
+    if (reduceMotion || Math.abs(diff) < 0.01) {
+      current.current = target.current;
+      draw(current.current);
+      raf.current = 0;
+      return;
+    }
+    current.current += diff * 0.16;
+    draw(current.current);
+    raf.current = requestAnimationFrame(tick);
   };
 
   const schedule = () => {
-    cancelAnimationFrame(raf.current);
-    raf.current = requestAnimationFrame(() => draw(current.current));
+    if (!raf.current) raf.current = requestAnimationFrame(tick);
   };
 
   // Keep the canvas at the screen's pixel size
@@ -91,7 +148,7 @@ export default function ScrollSequence() {
       frames.current[i] = img;
       count += 1;
       if (count % 8 === 0 || count === FRAMES) setLoaded(count);
-      if (Math.abs(i - current.current) < 3) schedule();
+      if (Math.abs(i - current.current) < 3) draw(current.current);
     };
     (async () => {
       got(0, await loadFrame(1));
@@ -108,20 +165,23 @@ export default function ScrollSequence() {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf.current);
+      raf.current = 0;
     };
   }, []);
 
   useMotionValueEvent(scrollYProgress, 'change', (p) => {
-    const i = Math.min(FRAMES - 1, Math.max(0, Math.round(p * (FRAMES - 1))));
-    if (i !== current.current) {
-      current.current = i;
-      schedule();
+    target.current = Math.min(FRAMES - 1, Math.max(0, p * (FRAMES - 1)));
+    if (small) {
+      // ease the zoom-out between 72% and 90% of the fly-in
+      const t = Math.min(1, Math.max(0, (p - 0.72) / 0.18));
+      fit.current = t * t * (3 - 2 * t);
     }
+    draw(current.current);
+    schedule();
   });
 
-  // Gentle depth: a slow push-in, the intro title lifting away, a darker hand-off into the hero
-  // (no extra zoom on phones, so as little as possible is trimmed)
-  const scale = useTransform(scrollYProgress, [0, 1], small ? [1, 1] : [1.12, 1]);
+  // The intro title lifting away, and a darker hand-off into the hero
+  // (zoom effects are phones-only: laptops and desktops show the frames as they are)
   const introOpacity = useTransform(scrollYProgress, [0, 0.14], [1, 0]);
   const introY = useTransform(scrollYProgress, [0, 0.14], [0, -60]);
   const outroOpacity = useTransform(scrollYProgress, [0.72, 0.86, 0.97], [0, 1, 0]);
@@ -131,11 +191,10 @@ export default function ScrollSequence() {
   const barOpacity = useTransform(scrollYProgress, [0.94, 1], [1, 0]);
 
   return (
-    <section ref={sectionRef} aria-label="Fly in to Aruvi Cottages" className="relative h-[420svh] bg-forest-950">
+    <section ref={sectionRef} aria-label="Fly in to Aruvi Cottages" className="relative h-[520svh] bg-forest-950">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <motion.canvas
           ref={canvasRef}
-          style={{ scale }}
           className="absolute inset-0 h-full w-full"
           role="img"
           aria-label="Drone view flying over the tea gardens towards Aruvi Cottages, Coonoor"

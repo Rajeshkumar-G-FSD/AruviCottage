@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, LockKeyhole, MapPin, Navigation, Phone } from 'lucide-react';
+import { ArrowUpRight, LockKeyhole, Users, MapPin, Navigation, Phone } from 'lucide-react';
 import { NAV_ITEMS } from './Navbar.jsx';
 import { Wordmark } from './Logo.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import { contact, coonoorDestinations, ootyDestinations, property } from '../data/siteConfig.js';
+import { useVisitorCount } from '../lib/visitors.js';
 import { cottageDirectionsUrl, defaultEnquiry, fullAddress, telUrl, whatsappUrl } from '../data/helpers.js';
 
 export default function Footer() {
+  const visitors = useVisitorCount();
   return (
     <footer className="bg-forest-950 pt-20 pb-28 text-white/70 sm:pb-10">
       <div className="container-x">
@@ -61,6 +63,13 @@ export default function Footer() {
             <LockKeyhole className="h-3.5 w-3.5 text-gold-light transition group-hover:text-forest-950" />
             Admin login
           </Link>
+          {visitors !== null && (
+            <p className="inline-flex w-fit items-center gap-2 rounded-full bg-white/5 px-3.5 py-1.5 ring-1 ring-white/10" aria-live="polite">
+              <Users className="h-3.5 w-3.5 text-gold-light" aria-hidden />
+              <span className="font-semibold tabular-nums text-white/90">{visitors.toLocaleString('en-IN')}</span>
+              visitors
+            </p>
+          )}
           </div>
           <p className="flex items-center gap-1.5">
             Developed by

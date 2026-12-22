@@ -68,6 +68,16 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Visitor counter shown in the footer: anyone can read it; a visitor may only
+    // create it at 1 or raise it by exactly 1. Only admins can reset it.
+    match /stats/visitors {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['count']) && request.resource.data.count == 1;
+      allow update: if isAdmin() || (request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == resource.data.count + 1);
+      allow delete: if isAdmin();
+    }
+
     // Admin list: managed only from the Firebase console.
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
